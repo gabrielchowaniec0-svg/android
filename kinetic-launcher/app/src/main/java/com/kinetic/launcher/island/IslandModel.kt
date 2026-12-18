@@ -97,6 +97,8 @@ sealed interface IslandAlert {
         val buds: String?,
         val budsBattery: Int?,
     ) : IslandAlert
+    /** Cloud Hopper, the island's mini game: stays open until you quit (no timer). */
+    data object Game : IslandAlert
 }
 
 /**
@@ -481,6 +483,7 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                 }
             }
         }
+        scope.launch { IslandGameBus.events.collect { start -> if (start) startGame() else endGame() } }
         scope.launch { IslandBus.celebrations.collect { c -> showAlert(IslandAlert.Celebrate(Glyphs.plain(c.icon), Glyphs.text(c.text))) } }
         LiveFeatures.start(context, scope)
         // Screenshot preview (iOS-style thumbnail with Edit / Share / Vault).
@@ -815,7 +818,22 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
     /** A secure screenshot was sealed into the Vault: the padlock closes. */
     fun showVaultSaved() = showAlert(IslandAlert.Lock(open = false))
 
+    /** Cloud Hopper: the island opens wide and stays open until you quit. */
+    fun startGame() {
+        alertJob?.cancel()
+        askAction = null
+        askSecondary = null
+        _expanded.value = false
+        _alert.value = IslandAlert.Game
+    }
+
+    fun endGame() {
+        if (_alert.value is IslandAlert.Game) _alert.value = null
+    }
+
     private fun showAlert(alert: IslandAlert) {
+        // Mid-game, short pop-ups (volume, messages…) wait their turn instead of ending it.
+        if (_alert.value is IslandAlert.Game) return
         alertJob?.cancel()
         _alert.value = alert
         alertJob = scope.launch {

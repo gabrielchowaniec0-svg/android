@@ -24,6 +24,7 @@ object IslandQuick {
         "focus" to "25-minute Focus",
         "screenshot" to "Screenshot",
         "glance" to "Glance",
+        "game" to "Mini game",
     )
 
     fun label(id: String) = CHOICES.firstOrNull { it.first == id }?.second ?: "Nothing"
@@ -35,6 +36,7 @@ object IslandQuick {
         when (id) {
             "off" -> return false
             "glance" -> model.showGlance()
+            "game" -> model.startGame()
             "screenshot" -> {
                 // A moment for the finger to lift, so the island isn't caught mid-swipe.
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({

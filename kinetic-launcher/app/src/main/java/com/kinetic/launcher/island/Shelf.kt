@@ -372,7 +372,7 @@ class ShelfWindows(
         val gap = KineticSettings.current.islandGapDp.coerceIn(0, 7)
         val top = (holeCentre - 35f / 2f + gap).coerceAtLeast(2f)
         val pillH = (2f * (holeCentre - top)).coerceAtLeast(18f)
-        val restW = maxOf(pillH * 3.4f, 84f)
+        val restW = IslandStyle.restWidth(maxOf(pillH * 3.4f, 84f).dp, KineticSettings.current).value
         return Triple(top, pillH, restW)
     }
 

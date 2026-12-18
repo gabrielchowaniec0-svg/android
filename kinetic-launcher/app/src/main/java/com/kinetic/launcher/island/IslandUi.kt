@@ -260,12 +260,14 @@ fun DynamicIsland(
     // Big shapes keep the camera's strip at the top clear: their content starts below it.
     val cameraRoom = (pillH - 10.dp).coerceAtLeast(0.dp)
     fun sizeOf(md: IslandMode): Pair<Dp, Dp> = when (md) {
-        IslandMode.Idle -> restW to pillH
+        IslandMode.Idle -> IslandStyle.restWidth(restW, settings) to pillH
         is IslandMode.Alert -> when (md.alert) {
             // Bigger moments: a ring fills up under the camera.
             is IslandAlert.Charging -> minOf(fullW, 320.dp) to (pillH + 70.dp)
             is IslandAlert.Earbuds -> minOf(fullW, 320.dp) to (pillH + 70.dp)
             is IslandAlert.Glance -> fullW to (pillH + 96.dp)
+            // Cloud Hopper: room to fly below the camera.
+            is IslandAlert.Game -> fullW to (pillH + IslandGameHeight)
             // A slider under the camera.
             is IslandAlert.Level -> ChargingW to (pillH + 24.dp)
             // Confetti and a message below the camera.
@@ -367,12 +369,14 @@ fun DynamicIsland(
         // iOS-like: growing is a little bouncy (and the height trails the width a touch, so
         // it pours open); shrinking is quicker and settles without wobbling.
         val growing = targetH > hA.value + 1.dp || targetW > wA.value + 1.dp
-        val wSpec = if (growing) spring<Dp>(dampingRatio = 0.70f, stiffness = 380f) else spring(dampingRatio = 0.86f, stiffness = 520f)
-        val hSpec = if (growing) spring<Dp>(dampingRatio = 0.72f, stiffness = 300f) else spring(dampingRatio = 0.88f, stiffness = 600f)
+        // The springs come from Island Studio's animation style ("Bouncy" is these original ones).
+        val wSpec = IslandStyle.spring<Dp>(settings, growing, height = false)
+        val hSpec = IslandStyle.spring<Dp>(settings, growing, height = true)
         launch { wA.animateTo(targetW, wSpec) }
         launch { hA.animateTo(targetH, hSpec) }
         launch { rA.animateTo(targetR, hSpec) }
     }
+    IslandSounds(open = targetH > pillH + 1.dp)
     val restAlpha by animateFloatAsState(if (hideResting) 0f else 1f, tween(250), label = "rest")
     // The bubble pops out of the pill like a drop of gel, and back in when it goes.
     val bubble by animateFloatAsState(
@@ -452,8 +456,9 @@ fun DynamicIsland(
         settings.islandTheme == "outline" -> (media?.takeIf { it.playing }?.accent ?: Color.White).copy(alpha = 0.45f)
         else -> Color.Transparent
     }
-    val glowOn = settings.islandMusicGlow && media?.playing == true && look != IslandModel.MediaLook.Hidden &&
+    val musicGlow = settings.islandMusicGlow && media?.playing == true && look != IslandModel.MediaLook.Hidden &&
         (mode == IslandMode.MediaCompact || mode == IslandMode.MediaMinimal || mode == IslandMode.MediaExpanded)
+    val glowOn = IslandStyle.glowOn(settings, music = musicGlow, active = mode != IslandMode.Idle)
     val breathe = rememberInfiniteTransition(label = "glow")
     val breath by breathe.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "breath")
     val glowTarget by animateFloatAsState(if (glowOn) 1f else 0f, tween(600), label = "glowOn")
@@ -710,28 +715,30 @@ fun DynamicIsland(
                     // Music glow: a soft halo in the album's colour while something plays.
                     .drawBehind {
                         if (glowA > 0.01f) {
-                            val accent = media?.accent ?: Color.White
+                            val accent = IslandStyle.glowColor(settings, media?.accent)
+                            val strength = IslandStyle.glowStrength(settings)
                             for (i in 1..3) {
                                 val g = (i * 2.2f).dp.toPx()
                                 drawRoundRect(
-                                    accent.copy(alpha = glowA * (0.32f - i * 0.08f)),
+                                    accent.copy(alpha = (glowA * strength * (0.32f - i * 0.08f)).coerceIn(0f, 1f)),
                                     topLeft = Offset(-g, -g),
                                     size = Size(size.width + 2 * g, size.height + 2 * g),
-                                    cornerRadius = CornerRadius(r.toPx() + g),
+                                    cornerRadius = CornerRadius(IslandStyle.corner(r, h, settings).toPx() + g),
                                     style = Stroke(2.4.dp.toPx()),
                                 )
                             }
                         }
                     }
-                    .clip(RoundedCornerShape(r))
+                    .clip(RoundedCornerShape(IslandStyle.corner(r, h, settings)))
                     .background(islandFill)
                     .then(
-                        if (islandEdge != Color.Transparent) Modifier.border(1.dp, islandEdge, RoundedCornerShape(r)) else Modifier
+                        if (islandEdge != Color.Transparent) Modifier.border(1.dp, islandEdge, RoundedCornerShape(IslandStyle.corner(r, h, settings))) else Modifier
                     )
                     .pointerInput(mode) {
                         detectTapGestures(
                             onPress = {
-                                if (mode != IslandMode.Idle) {
+                                // (Not while playing Cloud Hopper: holding there flies the plane.)
+                                if (mode != IslandMode.Idle && !(mode is IslandMode.Alert && mode.alert is IslandAlert.Game)) {
                                     pressed = true
                                     model.touchPeek()
                                     tryAwaitRelease()
@@ -1072,6 +1079,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
             big = true,
         )
         is IslandAlert.Glance -> GlanceCard(alert)
+        is IslandAlert.Game -> IslandGame(topRoom = s)
         is IslandAlert.Lock -> CompactSplit(
             leading = { LockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
             trailing = {},
