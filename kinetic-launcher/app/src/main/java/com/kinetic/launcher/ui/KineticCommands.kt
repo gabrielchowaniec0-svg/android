@@ -241,7 +241,7 @@ object KineticCommands {
             Ready("➤", "Route to ${parsed.place}", appLabel(context, chosen?.first, "Maps"), "Go", done = "Directions to ${parsed.place}") { ctx -> start(ctx, intent) }
         }
         is Parsed.Timer -> Ready(
-            "◷", "Timer for ${prettyDuration(parsed.seconds)}", parsed.label.ifBlank { "Starts right away" }, "Start",
+            "⏲", "Timer for ${prettyDuration(parsed.seconds)}", parsed.label.ifBlank { "Starts right away" }, "Start",
             done = (if (parsed.label.isNotBlank()) "Reminder in " else "Timer · ") + prettyDuration(parsed.seconds),
         ) { ctx ->
             start(ctx, Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, parsed.seconds).putExtra(AlarmClock.EXTRA_MESSAGE, parsed.label).putExtra(AlarmClock.EXTRA_SKIP_UI, true))
@@ -269,7 +269,7 @@ object KineticCommands {
             }
         }
         is Parsed.Torch -> Ready("✺", "Flashlight ${if (parsed.on) "on" else "off"}", "Camera flash", if (parsed.on) "On" else "Off") { ctx -> torch(ctx, parsed.on) }
-        is Parsed.Panel -> Ready("⚙", parsed.label, "Quick settings panel", "Open") { ctx -> start(ctx, Intent(parsed.action)) }
+        is Parsed.Panel -> Ready(if (parsed.label == "Internet") "📶" else if (parsed.label == "Volume") "🔊" else "⚙", parsed.label, "Quick settings panel", "Open") { ctx -> start(ctx, Intent(parsed.action)) }
         Parsed.Planes -> Ready("✈", "Plane spotter", "Point your phone at a plane in the sky", "Open") { ctx ->
             start(ctx, Intent(ctx, com.kinetic.launcher.planes.PlaneSpotterActivity::class.java))
         }

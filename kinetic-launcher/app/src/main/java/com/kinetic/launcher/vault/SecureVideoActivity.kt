@@ -164,7 +164,7 @@ class SecureVideoActivity : ComponentActivity() {
         Box(
             Modifier.size(52.dp).clip(CircleShape).background(if (text.isEmpty()) Color.Transparent else Color(0x66000000)).clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Text(text, color = Color.White, fontSize = 22.sp) }
+        ) { com.kinetic.launcher.ui.icons.BadgeText(text, color = Color.White, fontSize = 22.sp) }
     }
 
     private fun clock(ms: Long): String {

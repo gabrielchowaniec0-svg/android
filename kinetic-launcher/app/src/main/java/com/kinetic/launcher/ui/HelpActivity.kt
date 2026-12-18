@@ -80,7 +80,11 @@ class HelpActivity : ComponentActivity() {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp)) {
                     shown.forEach { g ->
                         item(key = "h_" + g.title) {
-                            Text(g.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp))
+                            Row(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                com.kinetic.launcher.ui.icons.BadgeIcon(g.icon, Color(0xFF9EC5FF), 20.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(g.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                         items(g.items, key = { g.title + it.write + it.what }) { ex -> CommandRow(ex) }
                     }

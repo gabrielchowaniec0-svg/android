@@ -155,16 +155,19 @@ fun QuickMenu(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         actions.forEach { (label, action) ->
-                            Text(
-                                label,
-                                color = MenuText,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                modifier = Modifier
+                            Column(
+                                Modifier
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { action() }
-                                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                            )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                com.kinetic.launcher.ui.icons.KineticIcons.forLabel(label)?.let {
+                                    com.kinetic.launcher.ui.icons.KIcon(it, MenuText, 20.dp)
+                                    Spacer(Modifier.height(4.dp))
+                                }
+                                Text(label, color = MenuText, fontSize = 13.sp, maxLines = 1)
+                            }
                         }
                     }
                 }

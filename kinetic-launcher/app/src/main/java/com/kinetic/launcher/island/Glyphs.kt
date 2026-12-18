@@ -1,9 +1,10 @@
 package com.kinetic.launcher.island
 
 /**
- * Keeps Kinetic (mostly) emoji-free: colourful emoji become plain, single-colour
- * symbols that take the island's colours, and anything without a plain version is
- * left out.
+ * Keeps Kinetic (mostly) emoji-free: an icon Kinetic draws itself (ui/icons/KineticIcons) is
+ * kept as it is so it can be drawn as that icon; other colourful emoji become plain,
+ * single-colour symbols that take the island's colours, and anything without a plain
+ * version is left out.
  */
 object Glyphs {
     private val MAP = mapOf(
@@ -31,8 +32,14 @@ object Glyphs {
         0x231B to "◷", // ⌛
     )
 
-    /** An icon in plain symbols ("" if it was only emoji with no plain version). */
-    fun plain(s: String): String {
+    /**
+     * An icon: kept as it is when Kinetic draws it as one of its own icons, otherwise in plain
+     * symbols ("" if it was only emoji with no plain version).
+     */
+    fun plain(s: String): String =
+        if (com.kinetic.launcher.ui.icons.KineticIcons.hasBadge(s)) s.trim() else symbols(s)
+
+    private fun symbols(s: String): String {
         val out = StringBuilder()
         var i = 0
         while (i < s.length) {
@@ -51,5 +58,5 @@ object Glyphs {
     }
 
     /** Text with any emoji turned plain (and spaces tidied). */
-    fun text(s: String): String = plain(s).replace(Regex(" {2,}"), " ")
+    fun text(s: String): String = symbols(s).replace(Regex(" {2,}"), " ")
 }

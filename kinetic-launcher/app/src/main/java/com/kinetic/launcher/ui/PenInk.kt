@@ -82,6 +82,9 @@ class InkState(
     /** What the pen wrote, shown in a pill for a moment. */
     var pill by mutableStateOf<String?>(null)
 
+    /** The little icon shown beside [pill] (a badge string, see KineticIcons). */
+    var pillIcon by mutableStateOf("")
+
     private var idle: Job? = null
     private var pillJob: Job? = null
 
@@ -139,7 +142,8 @@ class InkState(
         if (com.kinetic.launcher.island.IslandBus.say(icon, text.replace("\n", " · "))) return
         val i = com.kinetic.launcher.island.Glyphs.plain(icon)
         val t = com.kinetic.launcher.island.Glyphs.text(text)
-        pill = if (i.isBlank()) t else "$i  $t"
+        pillIcon = i
+        pill = t
         pillJob?.cancel()
         pillJob = scope.launch {
             delay(millis)
@@ -214,18 +218,26 @@ fun InkLayer(state: InkState, modifier: Modifier = Modifier) {
             exit = fadeOut() + scaleOut(targetScale = 0.95f),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 110.dp),
         ) {
-            Text(
-                state.pill.orEmpty(),
-                color = Color.White,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier
+            androidx.compose.foundation.layout.Row(
+                Modifier
                     .padding(horizontal = 24.dp)
                     .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(22.dp))
                     .clickable { state.pill = null }
                     .padding(horizontal = 18.dp, vertical = 10.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.pillIcon.isNotBlank()) {
+                    com.kinetic.launcher.ui.icons.BadgeIcon(state.pillIcon, Color(0xFF9EC5FF), 18.dp)
+                    androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
+                }
+                Text(
+                    state.pill.orEmpty(),
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
     }
 }

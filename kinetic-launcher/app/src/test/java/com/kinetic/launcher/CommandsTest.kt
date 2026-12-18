@@ -118,9 +118,13 @@ class CommandsTest {
     @Test
     fun emojiBecomePlain() {
         val g = com.kinetic.launcher.island.Glyphs
-        assertEquals("", g.plain("🔒"))
-        assertEquals("", g.plain("🎉"))
-        assertTrue(g.plain("🛬").startsWith("✈"))
+        // Icons Kinetic draws itself stay as they are (the island draws them as icons).
+        assertEquals("🔒", g.plain("🔒"))
+        assertEquals("🎉", g.plain("🎉"))
+        assertEquals("🛬", g.plain("🛬"))
+        // Other emoji are left out.
+        assertEquals("", g.plain("🦄"))
+        assertTrue(com.kinetic.launcher.ui.icons.KineticIcons.hasBadge("✈︎"))
         assertEquals("Done! 3 cards", g.text("Done! 3 cards 🎉"))
         assertEquals("Vault", g.text("🔒 Vault"))
         // Plain text is left alone.
