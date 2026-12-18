@@ -4,4 +4,6 @@
     <cache-path name="vault_capture" path="vault_capture/" />
     <!-- Problem reports ("report problem"). -->
     <cache-path name="diag" path="diag/" />
+    <!-- The island's drop shelf: things you dragged onto it, for up to an hour. -->
+    <cache-path name="shelf" path="shelf/" />
 </paths>

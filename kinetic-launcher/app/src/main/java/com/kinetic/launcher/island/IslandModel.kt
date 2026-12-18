@@ -80,6 +80,8 @@ sealed interface IslandAlert {
     data class Level(val kind: String, val percent: Int) : IslandAlert
     /** A screenshot was just taken: thumbnail with Edit / Share / Vault. */
     data class Screenshot(val id: Long, val thumb: androidx.compose.ui.graphics.ImageBitmap?) : IslandAlert
+    /** A one-time code from a text or email: big, with a Copy button. */
+    data class Code(val code: String, val from: String) : IslandAlert
     /** Confetti and a message (homework done, Focus finished…). */
     data class Celebrate(val icon: String, val text: String) : IslandAlert
     /** A Focus was switched on or off. */
@@ -497,6 +499,8 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
             }
         }
         ScreenshotPreview.start(context, scope)
+        // One-time codes (OneTimeCodes.kt): Copy is the alert's button.
+        scope.launch { OneTimeCodes.codes.collect { c -> showCode(c) } }
         scope.launch {
             IslandBus.asks.collect { a ->
                 askAction = a.onTap
@@ -800,6 +804,14 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
         return z < 0.93f && z > -0.95f
     }
 
+    /** A one-time code: its message's drop-down makes way, and Copy (or a tap) copies it. */
+    fun showCode(c: OneTimeCodes.Code) {
+        if (_peek.value != null && !_replying.value) dismissPeek()
+        askAction = { OneTimeCodes.copy(context, c.copy) }
+        askSecondary = null
+        showAlert(IslandAlert.Code(c.shown, c.from))
+    }
+
     /** A secure screenshot was sealed into the Vault: the padlock closes. */
     fun showVaultSaved() = showAlert(IslandAlert.Lock(open = false))
 
@@ -824,10 +836,16 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                     is IslandAlert.Level -> 1500
                     is IslandAlert.Celebrate -> 3200
                     is IslandAlert.Screenshot -> 6500
+                    is IslandAlert.Code -> 12000
                     else -> 2200
                 }
             )
             _alert.value = null
+            // A question or code that timed out: forget its button (and what it held).
+            if (alert is IslandAlert.Ask || alert is IslandAlert.Code) {
+                askAction = null
+                askSecondary = null
+            }
             // After the tick, the padlock opens.
             // Still on the lock screen (Samsung's "stay on lock screen"): show the open padlock there.
             if (alert is IslandAlert.Scan && alert.success && context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {

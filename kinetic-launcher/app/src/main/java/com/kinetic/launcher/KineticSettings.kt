@@ -74,6 +74,12 @@ object KineticSettings {
         val islandVisualizer: Boolean = true,
         /** Flights in your calendar get a countdown, boarding time and in-air progress. */
         val islandFlightDay: Boolean = true,
+        /** One-time codes from texts and emails show in the island with a Copy button. */
+        val islandCodes: Boolean = true,
+        /** Copy a flight, address, link, phone number… and the island offers the right button. */
+        val islandSmartClipboard: Boolean = true,
+        /** Drag photos, links and text onto the island to keep them for an hour. */
+        val islandShelf: Boolean = true,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -147,6 +153,9 @@ object KineticSettings {
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
+    const val ISLAND_CODES = "island_codes"
+    const val ISLAND_SMART_CLIPBOARD = "island_smart_clipboard"
+    const val ISLAND_SHELF = "island_shelf"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -226,6 +235,9 @@ object KineticSettings {
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
+        islandCodes = p.getBoolean(ISLAND_CODES, true),
+        islandSmartClipboard = p.getBoolean(ISLAND_SMART_CLIPBOARD, true),
+        islandShelf = p.getBoolean(ISLAND_SHELF, true),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),

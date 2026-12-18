@@ -273,6 +273,7 @@ fun DynamicIsland(
             is IslandAlert.Celebrate -> minOf(fullW, maxOf(ChargingW, (60 + md.alert.text.length * 8).dp)) to (pillH + 40.dp)
             // A message with a button, hanging below the camera.
             is IslandAlert.Ask -> fullW to (pillH + if (md.alert.text.length > 38) 106.dp else 88.dp)
+            is IslandAlert.Code -> fullW to (pillH + 78.dp)
             // Face ID: a small rounded square hanging just below the camera
             // (kept short so it clears the lock-screen clock).
             is IslandAlert.Scan -> 74.dp to (pillH + 46.dp)
@@ -752,11 +753,16 @@ fun DynamicIsland(
                                     is IslandMode.Alert -> when (mode.alert) {
                                         is IslandAlert.LowBattery -> model.openBatterySaver()
                                         is IslandAlert.Ask -> model.answerAsk()
+                                        // Tap a one-time code to copy it.
+                                        is IslandAlert.Code -> model.answerAsk()
                                         // Tap the glance again to put it away.
                                         is IslandAlert.Glance -> model.dismissAlert()
                                         else -> Unit
                                     }
-                                    IslandMode.Idle -> if (settings.islandGlance) {
+                                    // Something on the drop shelf: a tap opens it.
+                                    IslandMode.Idle -> if (Shelf.openFromIsland()) {
+                                        haptic()
+                                    } else if (settings.islandGlance) {
                                         haptic()
                                         model.showGlance()
                                     }
@@ -1120,6 +1126,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
         is IslandAlert.Level -> LevelContent(alert)
         is IslandAlert.Celebrate -> CelebrateContent(alert)
         is IslandAlert.Screenshot -> ScreenshotContent(alert)
+        is IslandAlert.Code -> CodeAlertContent(alert, s, Blue) { onAsk(true) }
     }
 }
 

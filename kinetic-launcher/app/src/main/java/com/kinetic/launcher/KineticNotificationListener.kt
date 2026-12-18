@@ -254,6 +254,8 @@ class KineticNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         refresh()
         if (sbn != null) maybePeek(sbn)
+        // One-time codes show in the island with a Copy button.
+        if (sbn != null) com.kinetic.launcher.island.OneTimeCodes.onNotification(this, sbn)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
