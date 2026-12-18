@@ -299,7 +299,7 @@ fun DynamicIsland(
         IslandMode.LiveCompact -> (CompactW + 40.dp) to pillH
         IslandMode.TorchCompact -> (restW + pillH * 1.5f) to pillH
         IslandMode.TorchExpanded -> minOf(fullW, 236.dp) to 232.dp + cameraRoom
-        IslandMode.LiveExpanded -> fullW to (if (liveShown?.actions.isNullOrEmpty()) 96.dp else 136.dp) + cameraRoom
+        IslandMode.LiveExpanded -> fullW to (if (liveShown?.actions.isNullOrEmpty()) 96.dp else 136.dp) + (if (liveShown?.bars != null) 48.dp else 0.dp) + cameraRoom
         IslandMode.TripExpanded -> fullW to 118.dp + cameraRoom
         IslandMode.ScoreExpanded -> fullW to 104.dp + cameraRoom
         IslandMode.Peek -> fullW to (if (replying) ReplyH else PeekH + 52.dp) + cameraRoom
@@ -1332,6 +1332,7 @@ private fun LiveExpandedContent(l: Live) {
                 Text(value, color = accent, fontSize = if (value.length > 7) 22.sp else 28.sp, fontWeight = FontWeight.SemiBold, style = Tabular, maxLines = 1)
             }
         }
+        l.bars?.let { b -> Spacer(Modifier.height(8.dp)); LiveBars(b, l.barsLabels, accent, Modifier.fillMaxWidth().height(if (l.barsLabels.isEmpty()) 28.dp else 40.dp)) }
         if (l.actions.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -32,6 +32,10 @@ data class Live(
     /** Higher shows first. */
     val priority: Int = 0,
     val onTap: (() -> Unit)? = null,
+    /** A small bar chart in the expanded view (0..1 each): rain over the next 2 hours, speed over the last 30 s. */
+    val bars: List<Float>? = null,
+    /** Labels spread under [bars] ("Now", "1 hr", "2 hr"). */
+    val barsLabels: List<String> = emptyList(),
 )
 
 object LiveHub {

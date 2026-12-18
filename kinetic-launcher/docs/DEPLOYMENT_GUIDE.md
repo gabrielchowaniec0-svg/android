@@ -857,3 +857,16 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - No emoji: anything that used to be an emoji or a text symbol is drawn as
   one of these icons instead (an emoji with no icon is still left out).
 - See them all in `docs/icons-preview.png`.
+
+### Island live extras: rain in minutes, countdowns, download speed
+- **Rain in minutes** (replaces the old "Rain alerts" pop-up): "Rain in 12 min"
+  or "Rain stops in 20 min" as a live activity, with a bar chart of the next
+  2 hours when you pull it down. Open-Meteo 15-minute data, checked every 10
+  minutes while the screen is on.
+- **Countdowns:** `countdown to christmas`, `countdown to my trip on march 3`,
+  `countdown to mom's birthday` (found in the calendar). Up to 3, confetti
+  when they arrive, gone the next day. `countdowns`, `remove countdown …`, and
+  a list in Settings.
+- **Download speed:** while something big downloads or uploads, the speed,
+  progress and a 30-second chart. Settings switch "Download speed".
+- Live activities can now carry a small bar chart (`Live.bars`).
