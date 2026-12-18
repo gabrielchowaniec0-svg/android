@@ -839,3 +839,21 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - **Charging and earbuds** show a bigger card with a filling ring.
 - **Flight day:** flights in your calendar become a live activity (countdown,
   boarding, gate, in-air progress that works in airplane mode).
+### Custom icons
+- Kinetic now has its **own icon set**: 114 clean, rounded line icons in one
+  style (timer, calendar, weather, plane, padlock, Vault, bell, music, school,
+  flashcards, dice, settings and many more). They take the colour of wherever
+  they sit, so they match the island, the wallpaper and Focus colours. App
+  icons are not changed.
+- Where they show: the Dynamic Island (messages, questions, celebrations,
+  stopwatch / Focus / plane / flight / "up next" live activities), the Kinetic
+  Command card in search, the search results, the "What can I write?" list
+  (one icon per group), the pen's message pill, Focus modes, Settings (an icon
+  beside every section and a proper arrow on links), the app quick menu (App
+  info, Edit home, Remove, To home, Uninstall), the Vault (video badges, the
+  code keypad's delete key, the secure camera's close and flip buttons),
+  Plane spotter, StandBy's battery, Tools (Level, Ruler, Sound) and the
+  airplane-mode mark in the status bar.
+- No emoji: anything that used to be an emoji or a text symbol is drawn as
+  one of these icons instead (an emoji with no icon is still left out).
+- See them all in `docs/icons-preview.png`.

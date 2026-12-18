@@ -628,7 +628,15 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     val hits = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     val titleMatch = q.isNotEmpty() && title.contains(q, ignoreCase = true)
     val visible = q.isEmpty() || titleMatch || hits.isNotEmpty()
-    if (visible) Text(title, color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 8.dp))
+    if (visible) {
+        Row(Modifier.padding(start = 6.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SECTION_ICONS[title]?.let { name ->
+                com.kinetic.launcher.ui.icons.KineticIcons.get(name)?.let { com.kinetic.launcher.ui.icons.KIcon(it, Accent, 17.dp) }
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(title, color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalHits provides hits,
         // A matching section shows all of its settings.
@@ -648,6 +656,24 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         ) { content() }
     }
 }
+
+/** Kinetic's icon beside each settings section's title. */
+private val SECTION_ICONS = mapOf(
+    "Setup" to "check",
+    "Updates" to "download",
+    "Personalise" to "person",
+    "Privacy" to "shield",
+    "Dynamic Island" to "island",
+    "What shows in the island" to "notifications",
+    "Status bar, home bar & buttons" to "battery",
+    "Home screen" to "home",
+    "Icons & pages" to "grid",
+    "Gestures" to "touch",
+    "Wallpaper reactions" to "sparkle",
+    "Living wallpaper" to "wallpaper",
+    "S Pen" to "pencil",
+    "Battery & help" to "help",
+)
 
 /** What's typed in the settings search box. */
 private object SettingsSearch {
@@ -769,6 +795,6 @@ private fun LinkRow(title: String, subtitle: String, on: Boolean, onClick: () ->
             Text(title, color = Color.White, fontSize = 16.sp)
             Text(subtitle, color = Subtle, fontSize = 13.sp)
         }
-        Text("›", color = Subtle, fontSize = 24.sp)
+        com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.ChevronRight, Subtle, 18.dp)
     }
 }

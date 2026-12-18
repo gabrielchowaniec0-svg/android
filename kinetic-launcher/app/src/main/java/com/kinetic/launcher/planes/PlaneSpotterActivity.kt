@@ -238,7 +238,11 @@ class PlaneSpotterActivity : ComponentActivity(), SensorEventListener {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("✈  Plane spotter", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.Plane, Color.White, 20.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Plane spotter", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     Text(
                         when {
                             !locOk -> "Needs your location"
@@ -301,7 +305,7 @@ class PlaneSpotterActivity : ComponentActivity(), SensorEventListener {
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Airport(route.fromCode, route.fromCity, Alignment.Start)
-                    Text("→", color = Color(0xFF7FB2FF), fontSize = 26.sp)
+                    com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.ArrowRight, Color(0xFF7FB2FF), 26.dp)
                     Airport(route.toCode, route.toCity, Alignment.End)
                 }
             }

@@ -332,7 +332,7 @@ class VaultActivity : ComponentActivity() {
         ) {
             thumb?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
             if (item.isVideo) {
-                Text("▶", color = Color.White, fontSize = 14.sp, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
+                com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.PlayFill, Color.White, 16.dp, Modifier.align(Alignment.BottomStart).padding(6.dp))
             }
         }
     }
@@ -522,7 +522,7 @@ class VaultActivity : ComponentActivity() {
                                 contentAlignment = Alignment.Center,
                             ) { if (on) Text("${selected.indexOf(g) + 1}", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             if (g.mime.startsWith("video")) {
-                                Text("▶", color = Color.White, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomStart).padding(5.dp))
+                                com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.PlayFill, Color.White, 14.dp, Modifier.align(Alignment.BottomStart).padding(5.dp))
                             }
                         }
                     }

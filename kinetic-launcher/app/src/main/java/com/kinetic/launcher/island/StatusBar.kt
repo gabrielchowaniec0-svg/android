@@ -522,7 +522,7 @@ fun KineticStatusBar(screenWidth: Dp, top: Dp, pillH: Dp, islandLeft: Dp, island
                 }
                 if (showSignal) {
                     if (st.airplane) {
-                        Text("✈", color = tint, fontSize = 13.sp)
+                        com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.Plane, tint, 14.dp)
                         Spacer(Modifier.width(5.dp))
                     } else {
                         SignalBars(st.signal, tint, Modifier.size(16.dp, 11.dp))

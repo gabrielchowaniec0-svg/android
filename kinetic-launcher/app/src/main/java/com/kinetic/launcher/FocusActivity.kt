@@ -323,7 +323,7 @@ class FocusActivity : ComponentActivity() {
                         fontSize = 12.sp,
                     )
                 }
-                Text(if (showTriggerApps) "▲" else "▼", color = Subtle)
+                com.kinetic.launcher.ui.icons.KIcon(if (showTriggerApps) com.kinetic.launcher.ui.icons.KineticIcons.ChevronUp else com.kinetic.launcher.ui.icons.KineticIcons.ChevronDown, Subtle, 18.dp)
             }
             if (showTriggerApps) {
                 apps.forEach { (pkg, label) ->

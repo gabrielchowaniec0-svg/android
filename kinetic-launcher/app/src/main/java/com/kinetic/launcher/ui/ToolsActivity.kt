@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -75,11 +77,16 @@ class ToolsActivity : ComponentActivity() {
             ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("level" to "Level", "ruler" to "Ruler", "decibels" to "Sound").forEach { (k, label) ->
-                        Text(
-                            label, color = if (tool == k) Color.Black else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clip(RoundedCornerShape(50)).background(if (tool == k) Color.White else Color(0x22FFFFFF))
-                                .clickable { tool = k }.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+                        val ink = if (tool == k) Color.Black else Color.White
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(if (tool == k) Color.White else Color(0x22FFFFFF))
+                                .clickable { tool = k }.padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            com.kinetic.launcher.ui.icons.KineticIcons.forLabel(label)?.let { com.kinetic.launcher.ui.icons.KIcon(it, ink, 18.dp) }
+                            Spacer(Modifier.width(6.dp))
+                            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
                 Box(Modifier.fillMaxSize()) {
@@ -175,7 +182,12 @@ private fun Ruler() {
             }
         }
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("cm  ◂   ▸  in", color = Color.White, fontSize = 18.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("cm", color = Color.White, fontSize = 18.sp)
+                com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.ChevronLeft, Color.White, 18.dp, Modifier.padding(start = 10.dp))
+                com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.ChevronRight, Color.White, 18.dp, Modifier.padding(end = 10.dp))
+                Text("in", color = Color.White, fontSize = 18.sp)
+            }
             Text("Starts at the top edge of the screen", color = Color(0x99FFFFFF), fontSize = 13.sp)
         }
     }
