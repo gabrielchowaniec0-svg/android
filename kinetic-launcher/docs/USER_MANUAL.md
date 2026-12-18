@@ -163,7 +163,8 @@ A black, iPhone-style pill around the front camera, above every app.
   - **Swipe left or right** on it for a quick action you choose in Settings ▸
     Resting pill. By default, left turns the flashlight on or off and right
     starts a 5-minute timer. Other choices: 10-minute timer, stopwatch, camera,
-    play/pause music, Do Not Disturb, 25-minute Focus, screenshot, glance.
+    play/pause music, Do Not Disturb, 25-minute Focus, screenshot, glance,
+    mini game.
   - **Pull down** on it and the notification shade opens, as if the island
     weren't there.
 - The island hides when the phone is sideways (most full-screen
@@ -274,6 +275,40 @@ A black, iPhone-style pill around the front camera, above every app.
 - **Island look:** Black, Glass or Outline.
 - **Music glow:** a soft glow in the album's colours while music plays.
 - **Gap above the island**, **Show resting pill**, **Lock animation**.
+
+**Island Studio** (Settings ▸ Dynamic Island ▸ Island Studio, or write
+"island studio")
+- A live preview at the top keeps cycling through resting, music and opened, so
+  you see each change straight away. The real island changes at the same time.
+- **Look:** Black, Glass or Outline.
+- **Shape:** **Corners** from a round pill to a squarer "squircle".
+  **Resting pill width** and **Pill height** (Small, Medium, Large). The height
+  stays centred on the camera, and the small live activities follow it.
+- **Glow:** a soft outline glow in **None, Orange (suggested), Blue, Green,
+  Purple, Pink, White, Album colours** or **Custom** (pick any colour on the
+  rainbow slider), plus **Glow strength**. Album colours glow while music plays
+  (with Music glow on). The other colours glow whenever the island is showing
+  something.
+- **Animation style:** **Snappy** (quick, hardly any wobble), **Bouncy** (the
+  original springy island) or **Smooth** (slow and calm, no bounce).
+- **Sounds:** soft open and close clicks. Off at first. They never play in
+  silent or vibrate mode.
+- **Back to the original island** puts everything back how it started.
+
+**Mini game: Cloud Hopper**
+- A little orange plane flies through the night sky inside the island, and
+  clouds drift towards it. **Hold** to climb, **let go** to sink. The top and
+  bottom are safe. Every cloud you pass is a point; bump one and it's over.
+  Tap to fly again.
+- Your score and best score sit either side of the camera. The best score is
+  saved.
+- Start it by writing **"play a game"** (or "island game"), with the **Play in
+  the island** button in Island Studio, or pick **Mini game** for a swipe on the
+  resting pill (Settings ▸ Resting pill).
+- **Push up** on the island or **tap outside** it to stop. It stays open while
+  you play (it doesn't fold by itself), and short pop-ups like the volume slider
+  wait until you're done. A call, an alarm or a message still comes first. If
+  nobody touches it for a minute after a game, it puts itself away.
 
 ---
 

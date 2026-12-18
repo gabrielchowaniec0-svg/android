@@ -298,6 +298,8 @@ class HelpActivity : ComponentActivity() {
                         ex("flip a coin", "Or “roll a dice”"),
                         ex("level", "Bubble level (also “ruler”, “decibels”)"),
                         ex("tell me a joke", "Or ask the magic 8 ball"),
+                        ex("play a game", "Cloud Hopper: fly a little plane past clouds, right in the island"),
+                        ex("island studio", "Change the island's shape, glow colour, animation and sounds"),
                     ),
                 ),
                 Group(

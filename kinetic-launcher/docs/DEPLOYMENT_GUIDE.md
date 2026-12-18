@@ -885,3 +885,16 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - **Download speed:** while something big downloads or uploads, the speed,
   progress and a 30-second chart. Settings switch "Download speed".
 - Live activities can now carry a small bar chart (`Live.bars`).
+### Island Studio and Cloud Hopper
+- **Island Studio** (Settings ▸ Dynamic Island ▸ Island Studio): a live preview
+  of the island plus its look, corner roundness (pill to squircle), resting pill
+  width and height, an outline glow colour (None, Orange, Blue, Green, Purple,
+  Pink, White, Album colours, Custom) with strength, an animation style
+  (Snappy, Bouncy, Smooth) and optional soft open/close clicks. Changes apply to
+  the real island right away. Code: `island/IslandStyle.kt`,
+  `ui/IslandStudioActivity.kt`; the island reads its springs, corners and glow
+  from `IslandStyle`.
+- **Cloud Hopper**, a tiny plane game in the opened island (hold to climb, let
+  go to sink, best score saved). Start it with "play a game", the Studio's
+  button, or the new **Mini game** swipe choice. Push up or tap outside to stop.
+  Code: `island/IslandGame.kt` (`IslandAlert.Game`, which has no auto-fold timer).

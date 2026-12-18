@@ -327,10 +327,17 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                     // A tap anywhere outside the island folds it back up.
+                    // (This also ends Cloud Hopper: it's an alert, and alerts other than questions go.)
                     foldFromOutside()
                     return@setOnTouchListener true
                 }
                 val screen = MotionEvent.obtain(e).apply { offsetLocation(e.rawX - e.x, e.rawY - e.y) }
+                // Cloud Hopper handles its own touches (hold to climb, push up to quit).
+                if (model.alert.value is IslandAlert.Game) {
+                    v.dispatchTouchEvent(screen)
+                    screen.recycle()
+                    return@setOnTouchListener true
+                }
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) {
                     downX = e.rawX
                     downY = e.rawY

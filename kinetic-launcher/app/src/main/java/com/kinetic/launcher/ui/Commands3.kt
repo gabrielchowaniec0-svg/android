@@ -205,6 +205,10 @@ object Commands3 {
             "level", "bubble level", "spirit level" -> return Cmd.Tool("level")
             "ruler", "measure" -> return Cmd.Tool("ruler")
             "decibels", "how loud is it", "sound meter", "noise level" -> return Cmd.Tool("decibels")
+            "play a game", "island game", "play island game", "mini game", "play mini game", "cloud hopper", "play cloud hopper",
+            "play a game in the island", "island mini game" -> return Cmd.Tool("game")
+            "island studio", "customise island", "customize island", "customise the island", "customize the island",
+            "island style" -> return Cmd.Tool("islandstudio")
             "countdowns", "my countdowns", "show countdowns", "list countdowns", "show my countdowns", "pinned countdowns" -> return Cmd.ListCountdowns
             "remove countdown", "delete countdown", "unpin countdown", "remove the countdown", "remove my countdown" -> return Cmd.RemoveCountdown(null)
             "clear countdowns", "remove all countdowns", "delete all countdowns", "clear all countdowns" -> return Cmd.RemoveCountdown("*")
@@ -548,6 +552,13 @@ object Commands3 {
             }
             "help" -> Ready("?", "What can I write?", "Every command, with Try buttons", "Open", done = "Here's everything you can write") { ctx ->
                 start(ctx, Intent(ctx, HelpActivity::class.java))
+            }
+            "game" -> Ready("✈", "Cloud Hopper", "A tiny plane game in the island", "Play", quiet = true, done = "Cloud Hopper") { ctx ->
+                // The island is the game board; without it, Island Studio explains how to turn it on.
+                com.kinetic.launcher.island.IslandGameBus.start() || start(ctx, Intent(ctx, IslandStudioActivity::class.java))
+            }
+            "islandstudio" -> Ready("◉", "Island Studio", "Shape, glow, animation and sounds", "Open", done = "Island Studio") { ctx ->
+                start(ctx, Intent(ctx, IslandStudioActivity::class.java))
             }
             "planes" -> Ready("✈", "What's that plane?", "Point at it", "Open", done = "Point at the plane") { ctx ->
                 start(ctx, Intent(ctx, com.kinetic.launcher.planes.PlaneSpotterActivity::class.java))
