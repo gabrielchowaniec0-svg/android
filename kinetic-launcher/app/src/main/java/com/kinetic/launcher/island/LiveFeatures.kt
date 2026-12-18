@@ -698,6 +698,31 @@ object TorchLive {
         }
     }
 
+    /** From the island's drag: 0 = off, 1..max = on at that brightness (switching on if needed). */
+    fun drive(level: Int) {
+        val a = app ?: return
+        val id = torchId ?: return
+        val s = _state.value ?: return
+        when {
+            level <= 0 -> if (s.on) {
+                pendingLevel = 0
+                handler.removeCallbacks(sendPending)
+                _state.value = s.copy(on = false)
+                runCatching { cm(a)?.setTorchMode(id, false) }
+            }
+            !s.on -> {
+                val l = level.coerceIn(1, maxLevel)
+                _state.value = s.copy(on = true, level = l)
+                lastSetAt = SystemClock.elapsedRealtime()
+                lastSetLevel = l
+                runCatching {
+                    if (maxLevel > 1) cm(a)?.turnOnTorchWithStrengthLevel(id, l) else cm(a)?.setTorchMode(id, true)
+                }
+            }
+            else -> setLevel(level)
+        }
+    }
+
     /** Brightness 1..max (only while it's on). */
     fun setLevel(level: Int) {
         val a = app ?: return

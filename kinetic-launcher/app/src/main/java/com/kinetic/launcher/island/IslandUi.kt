@@ -799,23 +799,32 @@ fun DynamicIsland(
                             (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { w -> dir * w / 3 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
                                 (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { w -> -dir * w / 3 } + fadeOut(tween(140)))
                         } else {
-                            // Opening: the old content melts away fast, the new one settles in from a
-                            // little smaller (and blurred) as the shape finishes growing. Closing is the reverse.
-                            (fadeIn(tween(260, delayMillis = if (growing) 120 else 50)) +
-                                scaleIn(tween(400, delayMillis = if (growing) 80 else 20, easing = FastOutSlowInEasing), initialScale = if (growing) 0.9f else 1.06f, transformOrigin = top)) togetherWith
-                                (fadeOut(tween(if (growing) 100 else 140)) + scaleOut(tween(220, easing = FastOutSlowInEasing), targetScale = if (growing) 1.05f else 0.9f, transformOrigin = top))
+                            // Opening and closing: each shape's content is already laid out at its
+                            // final size, so the growing (or shrinking) outline simply reveals it.
+                            // The two overlap from the very first frame: never an empty black box.
+                            (fadeIn(tween(if (growing) 240 else 200, easing = FastOutSlowInEasing)) +
+                                scaleIn(tween(380, easing = FastOutSlowInEasing), initialScale = if (growing) 0.94f else 1.04f, transformOrigin = top)) togetherWith
+                                (fadeOut(tween(if (growing) 160 else 180, easing = FastOutSlowInEasing)) +
+                                    scaleOut(tween(300, easing = FastOutSlowInEasing), targetScale = if (growing) 1.03f else 0.94f, transformOrigin = top))
                         }
                     },
                     label = "island",
                 ) { frame ->
-                    // A soft blur while content comes and goes (like iOS), crisp once it's settled.
+                    // A light blur while content comes and goes (like iOS), crisp once it's settled.
                     val noBlur = afterPull
-                    val blur by transition.animateFloat(transitionSpec = { tween(280, easing = FastOutSlowInEasing) }, label = "blur") {
-                        if (it == androidx.compose.animation.EnterExitState.Visible || noBlur) 0f else 9f
+                    val blur by transition.animateFloat(transitionSpec = { tween(240, easing = FastOutSlowInEasing) }, label = "blur") {
+                        if (it == androidx.compose.animation.EnterExitState.Visible || noBlur) 0f else 4f
                     }
                     val frameLive = frame.liveId?.let { id -> lives.firstOrNull { it.id == id } } ?: liveShown
+                    val (fw, fh) = sizeOf(frame.mode)
                     Box(
-                        Modifier.fillMaxSize().graphicsLayer {
+                        Modifier
+                            .fillMaxSize()
+                            // Laid out at this shape's own size (not the size the outline is passing
+                            // through), so nothing squashes or jumps while the island grows or shrinks.
+                            .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                            .requiredSize(fw, fh)
+                            .graphicsLayer {
                             // Only the shape you're pulling away from dims; what it opens into stays clear.
                             alpha = if (frame.mode == pullFrom) (1f - morph.value * 2.2f).coerceIn(0f, 1f) else 1f
                             if (blur > 0.3f) renderEffect = androidx.compose.ui.graphics.BlurEffect(blur.dp.toPx(), blur.dp.toPx(), androidx.compose.ui.graphics.TileMode.Decal)
@@ -860,6 +869,10 @@ private fun IslandContent(
     cameraRoom: Dp,
     live: Live? = null,
 ) {
+    // Collected here (not just read), so trips, scores and the torch redraw the moment they change.
+    val torchNow by TorchLive.state.collectAsState()
+    val tripNow by model.trip.collectAsState()
+    val scoreNow by model.score.collectAsState()
     val big = shown is IslandMode.MediaExpanded || shown is IslandMode.CallExpanded || shown is IslandMode.TimerExpanded ||
         shown is IslandMode.AlarmExpanded || shown is IslandMode.NavExpanded || shown is IslandMode.Peek ||
         shown is IslandMode.TripExpanded || shown is IslandMode.ScoreExpanded || shown is IslandMode.LiveExpanded ||
@@ -878,16 +891,17 @@ private fun IslandContent(
                         IslandMode.AlarmExpanded -> t?.let { AlarmExpanded(it, model) }
                         IslandMode.NavCompact -> n?.let { NavCompact(it) }
                         IslandMode.NavExpanded -> n?.let { NavExpanded(it) }
-                        IslandMode.TripCompact -> model.trip.value?.let { TripCompact(it) }
-                        IslandMode.TripExpanded -> model.trip.value?.let { TripExpanded(it) }
-                        IslandMode.ScoreCompact -> model.score.value?.let { ScoreCompact(it) }
-                        IslandMode.ScoreExpanded -> model.score.value?.let { ScoreExpanded(it) }
+                        IslandMode.TripCompact -> tripNow?.let { TripCompact(it) }
+                        IslandMode.TripExpanded -> tripNow?.let { TripExpanded(it) }
+                        IslandMode.ScoreCompact -> scoreNow?.let { ScoreCompact(it) }
+                        IslandMode.ScoreExpanded -> scoreNow?.let { ScoreExpanded(it) }
                         IslandMode.Peek -> p?.let { PeekContent(it, replying, model) }
                         IslandMode.PeekCompact -> p?.let { PeekCompactContent(it) }
                         IslandMode.LiveCompact -> live?.let { LiveCompactContent(it) }
                         IslandMode.LiveExpanded -> live?.let { LiveExpandedContent(it) }
-                        IslandMode.TorchCompact -> TorchLive.state.value?.let { TorchCompactContent(it) }
-                        IslandMode.TorchExpanded -> TorchLive.state.value?.let { TorchExpandedContent(it, model) }
+                        // Collected (not just read), so the torch redraws the moment it changes.
+                        IslandMode.TorchCompact -> torchNow?.let { TorchCompactContent(it) }
+                        IslandMode.TorchExpanded -> torchNow?.let { TorchExpandedContent(it, model) }
                     }
     }
 }
@@ -896,6 +910,10 @@ private fun IslandContent(
 @Composable
 private fun BubbleContent(which: Activity, m: MediaInfo?, t: NotificationHub.TimerInfo?, n: NotificationHub.NavInfo?, model: IslandModel) {
     val s = LocalPill.current
+    val livesNow by LiveHub.lives.collectAsState()
+    val torchNow by TorchLive.state.collectAsState()
+    val tripNow by model.trip.collectAsState()
+    val scoreNow by model.score.collectAsState()
     when (which) {
         Activity.Media -> {
             val icon = m?.art ?: m?.appIcon
@@ -904,15 +922,15 @@ private fun BubbleContent(which: Activity, m: MediaInfo?, t: NotificationHub.Tim
         }
         Activity.Timer -> TimerGlyph(Orange, Modifier.size(s * 0.55f))
         Activity.Nav -> NavArrow(n, Modifier.size(s * 0.6f))
-        Activity.Live -> LiveHub.lives.value.firstOrNull()?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
-        Activity.Live2 -> LiveHub.lives.value.getOrNull(1)?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
-        Activity.Torch -> TorchGlyph(TorchLive.state.value?.on == true, Modifier.size(s * 0.42f, s * 0.6f))
+        Activity.Live -> livesNow.firstOrNull()?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
+        Activity.Live2 -> livesNow.getOrNull(1)?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
+        Activity.Torch -> TorchGlyph(torchNow?.on == true, Modifier.size(s * 0.42f, s * 0.6f))
         Activity.Call -> PhoneGlyph(Green, Modifier.size(s * 0.5f))
-        Activity.Trip -> model.trip.value?.icon?.let { bmp ->
+        Activity.Trip -> tripNow?.icon?.let { bmp ->
             val img = remember(bmp) { bmp.asImageBitmap() }
             Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.size(s - 8.dp).clip(CircleShape))
         }
-        Activity.Score -> Text(model.score.value?.let { "${it.scoreA}-${it.scoreB}" }.orEmpty(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Activity.Score -> Text(scoreNow?.let { "${it.scoreA}-${it.scoreB}" }.orEmpty(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -2213,12 +2231,37 @@ private fun TorchGlyph(on: Boolean, modifier: Modifier) {
 @Composable
 private fun TorchCompactContent(t: TorchLive.Torch) {
     val s = LocalPill.current
+    // The brightness, live: a small meter that fills as you drag (empty when off).
+    val frac by animateFloatAsState(
+        if (!t.on) 0f else if (t.max <= 1) 1f else t.level.toFloat() / t.max,
+        spring(dampingRatio = 0.8f, stiffness = 600f), label = "torchMeter",
+    )
     CompactSplit(
         leading = { TorchGlyph(t.on, Modifier.size(s * 0.36f, s * 0.56f)) },
-        trailing = {},
+        trailing = {
+            Canvas(Modifier.size(s * 0.5f, s * 0.42f)) {
+                val bars = 4
+                val gap = size.width * 0.12f
+                val bw = (size.width - gap * (bars - 1)) / bars
+                for (i in 0 until bars) {
+                    val h = size.height * (0.4f + 0.6f * (i + 1) / bars)
+                    val lit = frac * bars - i
+                    val a = 0.22f + 0.78f * lit.coerceIn(0f, 1f)
+                    drawRoundRect(
+                        Color.White.copy(alpha = a),
+                        topLeft = Offset(i * (bw + gap), size.height - h),
+                        size = Size(bw, h),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw / 2, bw / 2),
+                    )
+                }
+            }
+        },
         padding = 12.dp,
     )
 }
+
+/** The share of the torch drag at each end that means "off" (bottom) and "full" (top). */
+private const val TORCH_OFF = 0.07f
 
 /**
  * Open: a flashlight at the bottom shining up, away from you. The beam follows your
@@ -2230,7 +2273,11 @@ private fun TorchExpandedContent(t: TorchLive.Torch, model: IslandModel) {
     val view = androidx.compose.ui.platform.LocalView.current
     // While dragging, the beam follows the finger exactly; otherwise it rests on the level.
     var dragFrac by remember { mutableStateOf<Float?>(null) }
-    val levelFrac = if (t.on) t.level.toFloat() / t.max else 0f
+    // The bottom 7% of the drag is "off" and the top 7% is full brightness, so both ends
+    // are easy to hit; the rest is spread over the steps in between.
+    fun fracOf(on: Boolean, level: Int, max: Int) =
+        if (!on) 0f else if (max <= 1) 1f else TORCH_OFF + (1f - 2 * TORCH_OFF) * (level - 1).toFloat() / (max - 1)
+    val levelFrac = fracOf(t.on, t.level, t.max)
     val rest by animateFloatAsState(levelFrac, spring(dampingRatio = 0.75f, stiffness = 300f), label = "torch")
     val frac = dragFrac ?: rest
     val glow by animateFloatAsState(if (t.on) 1f else 0f, tween(250), label = "torchOn")
@@ -2243,7 +2290,7 @@ private fun TorchExpandedContent(t: TorchLive.Torch, model: IslandModel) {
                 detectVerticalDragGestures(
                     onDragStart = {
                         val cur = TorchLive.state.value
-                        start = if (cur != null && cur.on) cur.level.toFloat() / cur.max else 0f
+                        start = if (cur != null) fracOf(cur.on, cur.level, cur.max) else 0f
                         acc = 0f
                         dragFrac = start
                     },
@@ -2253,17 +2300,21 @@ private fun TorchExpandedContent(t: TorchLive.Torch, model: IslandModel) {
                     change.consume()
                     model.touched()
                     val cur = TorchLive.state.value ?: return@detectVerticalDragGestures
-                    if (!cur.on) return@detectVerticalDragGestures
                     acc += dy
-                    // Up (negative dy) = brighter. The whole range is about 60% of the box.
-                    val f = (start - acc / (size.height * 0.6f)).coerceIn(1f / cur.max, 1f)
+                    // Up (negative dy) = brighter. The whole range, off to full, is a short
+                    // drag (about a third of the box), so a thumb reaches both ends easily.
+                    val f = (start - acc / (size.height * 0.34f)).coerceIn(0f, 1f)
                     dragFrac = f
-                    if (cur.max > 1) {
-                        val l = kotlin.math.round(f * cur.max).toInt().coerceIn(1, cur.max)
-                        if (l != cur.level) {
-                            TorchLive.setLevel(l)
-                            com.kinetic.launcher.ui.Haptics.tick(view)
-                        }
+                    val l = when {
+                        f < TORCH_OFF -> 0
+                        cur.max <= 1 -> 1
+                        else -> 1 + kotlin.math.round(((f - TORCH_OFF) / (1f - 2 * TORCH_OFF)).coerceIn(0f, 1f) * (cur.max - 1)).toInt()
+                    }
+                    val now = if (cur.on) cur.level else 0
+                    if (l != now) {
+                        TorchLive.drive(l)
+                        // A firmer bump at the ends: off, and full brightness.
+                        if (l == 0 || l == cur.max) com.kinetic.launcher.ui.Haptics.confirm(view) else com.kinetic.launcher.ui.Haptics.tick(view)
                     }
                 }
             },
