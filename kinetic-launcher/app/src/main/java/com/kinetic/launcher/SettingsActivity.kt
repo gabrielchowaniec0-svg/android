@@ -200,6 +200,28 @@ class SettingsActivity : ComponentActivity() {
     }
 
     /** "My teams" for live scores in the island. */
+    /** Lists pinned countdowns; tap one to remove it. */
+    private fun editCountdowns() {
+        val all = com.kinetic.launcher.island.Countdowns.load(this)
+        if (all.isEmpty()) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Countdowns")
+                .setMessage("Write \u201Ccountdown to christmas\u201D or \u201Ccountdown to my trip on March 3\u201D in search to pin one. You can have up to 3.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        val zone = java.time.ZoneId.systemDefault()
+        val now = System.currentTimeMillis()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Tap one to remove it")
+            .setItems(all.map { "${it.label} \u00B7 ${com.kinetic.launcher.island.CountdownRules.value(now, it.at, zone)}" }.toTypedArray()) { _, i ->
+                com.kinetic.launcher.island.Countdowns.remove(this, all[i].id)
+            }
+            .setNegativeButton("Done", null)
+            .show()
+    }
+
     private fun editTeams() {
         val field = android.widget.EditText(this).apply {
             hint = "Bears, Cubs, Bulls"
@@ -392,8 +414,17 @@ class SettingsActivity : ComponentActivity() {
                     }
                 }
                 SwitchRow("Up next", "Your next calendar event counts down 15 minutes before", s.islandUpNext, bool(KineticSettings.ISLAND_UP_NEXT))
-                SwitchRow("Rain alerts", "\u201CRain in 15 min\u201D when it's about to rain where you are", s.islandRain, bool(KineticSettings.ISLAND_RAIN))
+                SwitchRow("Rain in minutes", "\u201CRain in 12 min\u201D or \u201CRain stops in 20 min\u201D, with a chart of the next 2 hours (needs location)", s.islandRain, bool(KineticSettings.ISLAND_RAIN))
                 SwitchRow("Earbuds & headphones", "Show when they connect, with their battery", s.islandEarbuds, bool(KineticSettings.ISLAND_EARBUDS))
+                SwitchRow("Download speed", "While something big downloads or uploads, see how fast it's going", s.islandNetSpeed, bool(KineticSettings.ISLAND_NET_SPEED))
+                val countdowns by com.kinetic.launcher.island.Countdowns.all.collectAsState()
+                LaunchedEffect(Unit) { com.kinetic.launcher.island.Countdowns.load(this@SettingsActivity) }
+                LinkRow(
+                    "Countdowns",
+                    if (countdowns.isEmpty()) "None yet \u00B7 write \u201Ccountdown to christmas\u201D to pin one (up to 3)"
+                    else countdowns.joinToString(" \u00B7 ") { it.label } + " \u00B7 tap to remove one",
+                    on = countdowns.isNotEmpty(),
+                ) { editCountdowns() }
                 SwitchRow("Flight day", "A flight in your calendar counts down, shows boarding and the gate, then how far along you are in the air (works in airplane mode)", s.islandFlightDay, bool(KineticSettings.ISLAND_FLIGHT_DAY))
                 SwitchRow("One-time codes", "Codes from texts and emails show big in the island with a Copy button (never on the lock screen)", s.islandCodes, bool(KineticSettings.ISLAND_CODES))
                 SwitchRow("Smart clipboard", "Copy a flight, address, link, phone number or parcel number and the island offers Track, Directions, Open or Call", s.islandSmartClipboard, bool(KineticSettings.ISLAND_SMART_CLIPBOARD))

@@ -858,6 +858,34 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   one of these icons instead (an emoji with no icon is still left out).
 - See them all in `docs/icons-preview.png`.
 
+### Island polish (from the flashlight video)
+- **Open and close:** tapping the island open or closed no longer shows an
+  empty black box for a moment. Each shape's content is laid out at its final
+  size, and the growing outline reveals it while the old content fades out at
+  the same time.
+- **Flashlight:** a shorter drag covers off to full; the bottom end switches it
+  off and the top end is full brightness, with a firmer buzz at each end.
+  Dragging up from off switches it on again.
+- **Live icons:** the flashlight's brightness meter, the second-activity
+  bubble, trips and scores now redraw the moment they change (some only
+  updated when something else on the island changed).
+- **Tap away to close:** tapping outside now also closes the glance, pop-up
+  cards and notifications, not just big live activities, and a tap in another
+  app counts too, in case Android doesn't report the outside touch.
+
+### Island live extras: rain in minutes, countdowns, download speed
+- **Rain in minutes** (replaces the old "Rain alerts" pop-up): "Rain in 12 min"
+  or "Rain stops in 20 min" as a live activity, with a bar chart of the next
+  2 hours when you pull it down. Open-Meteo 15-minute data, checked every 10
+  minutes while the screen is on.
+- **Countdowns:** `countdown to christmas`, `countdown to my trip on march 3`,
+  `countdown to mom's birthday` (found in the calendar). Up to 3, confetti
+  when they arrive, gone the next day. `countdowns`, `remove countdown …`, and
+  a list in Settings.
+- **Download speed:** while something big downloads or uploads, the speed,
+  progress and a 30-second chart. Settings switch "Download speed".
+- Live activities can now carry a small bar chart (`Live.bars`).
+
 ### Island: one-time codes, smart clipboard and drop shelf
 - **One-time codes:** codes in text, email, bank and sign-in notifications show
   big in the island with **Copy** (12 seconds, swipe up to dismiss). Never on

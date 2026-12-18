@@ -47,7 +47,7 @@ object KineticSettings {
         val islandBrightness: Boolean = true,
         /** The next calendar event counts down in the island 15 minutes before. */
         val islandUpNext: Boolean = true,
-        /** "Rain in 15 min" when rain is about to start where you are. */
+        /** Rain in minutes: "Rain in 12 min" (or "Rain stops in 20 min") with a chart of the next 2 hours. */
         val islandRain: Boolean = true,
         /** "black", "glass" or "outline". */
         val islandTheme: String = "black",
@@ -80,6 +80,8 @@ object KineticSettings {
         val islandSmartClipboard: Boolean = true,
         /** Drag photos, links and text onto the island to keep them for an hour. */
         val islandShelf: Boolean = true,
+        /** While something big downloads or uploads, the island shows how fast. */
+        val islandNetSpeed: Boolean = true,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -156,6 +158,7 @@ object KineticSettings {
     const val ISLAND_CODES = "island_codes"
     const val ISLAND_SMART_CLIPBOARD = "island_smart_clipboard"
     const val ISLAND_SHELF = "island_shelf"
+    const val ISLAND_NET_SPEED = "island_net_speed"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -238,6 +241,7 @@ object KineticSettings {
         islandCodes = p.getBoolean(ISLAND_CODES, true),
         islandSmartClipboard = p.getBoolean(ISLAND_SMART_CLIPBOARD, true),
         islandShelf = p.getBoolean(ISLAND_SHELF, true),
+        islandNetSpeed = p.getBoolean(ISLAND_NET_SPEED, true),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),
