@@ -65,6 +65,15 @@ object KineticSettings {
         val islandMinimalSeconds: Int = 10,
         /** How far below "centred on the camera" the island's top edge sits. */
         val islandGapDp: Int = 5,
+        /** What a sideways swipe on the resting pill does (see IslandQuick for the choices). */
+        val islandSwipeLeft: String = "torch",
+        val islandSwipeRight: String = "timer5",
+        /** Tap or hold the resting pill for weather, next event and battery. */
+        val islandGlance: Boolean = true,
+        /** The music bars move to the real sound (needs the microphone permission). */
+        val islandVisualizer: Boolean = true,
+        /** Flights in your calendar get a countdown, boarding time and in-air progress. */
+        val islandFlightDay: Boolean = true,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -133,6 +142,11 @@ object KineticSettings {
     const val ISLAND_UNLOCK = "island_unlock"
     const val ISLAND_MINIMAL_SECONDS = "island_minimal_seconds"
     const val ISLAND_GAP = "island_gap_dp"
+    const val ISLAND_SWIPE_LEFT = "island_swipe_left"
+    const val ISLAND_SWIPE_RIGHT = "island_swipe_right"
+    const val ISLAND_GLANCE = "island_glance"
+    const val ISLAND_VISUALIZER = "island_visualizer"
+    const val ISLAND_FLIGHT_DAY = "island_flight_day"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -207,6 +221,11 @@ object KineticSettings {
         islandUnlock = p.getBoolean(ISLAND_UNLOCK, true),
         islandMinimalSeconds = p.getInt(ISLAND_MINIMAL_SECONDS, 10),
         islandGapDp = p.getInt(ISLAND_GAP, 5),
+        islandSwipeLeft = p.getString(ISLAND_SWIPE_LEFT, "torch") ?: "torch",
+        islandSwipeRight = p.getString(ISLAND_SWIPE_RIGHT, "timer5") ?: "timer5",
+        islandGlance = p.getBoolean(ISLAND_GLANCE, true),
+        islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
+        islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),

@@ -394,7 +394,29 @@ class SettingsActivity : ComponentActivity() {
                 SwitchRow("Up next", "Your next calendar event counts down 15 minutes before", s.islandUpNext, bool(KineticSettings.ISLAND_UP_NEXT))
                 SwitchRow("Rain alerts", "\u201CRain in 15 min\u201D when it's about to rain where you are", s.islandRain, bool(KineticSettings.ISLAND_RAIN))
                 SwitchRow("Earbuds & headphones", "Show when they connect, with their battery", s.islandEarbuds, bool(KineticSettings.ISLAND_EARBUDS))
+                SwitchRow("Flight day", "A flight in your calendar counts down, shows boarding and the gate, then how far along you are in the air (works in airplane mode)", s.islandFlightDay, bool(KineticSettings.ISLAND_FLIGHT_DAY))
+                SwitchRow(
+                    "Music bars follow the beat",
+                    if (com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity)) "The bars next to the album art move to the real sound"
+                    else "Tap to allow: Android files this under the microphone, but Kinetic only reads what the phone is playing",
+                    s.islandVisualizer && com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity),
+                ) { on ->
+                    KineticSettings.setBoolean(this@SettingsActivity, KineticSettings.ISLAND_VISUALIZER, on)
+                    if (on && !com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity)) {
+                        com.kinetic.launcher.ui.PermissionActivity.start(this@SettingsActivity, android.Manifest.permission.RECORD_AUDIO, "")
+                    }
+                }
                 LinkRow("My teams", s.myTeams.ifBlank { "Live scores for every game · tap to pick your teams" }, on = s.myTeams.isNotBlank()) { editTeams() }
+            }
+
+            Section("Resting pill") {
+                SwitchRow("Glance", "Tap or hold the small island for weather, your next event and battery", s.islandGlance, bool(KineticSettings.ISLAND_GLANCE))
+                ChoiceRow("Swipe left on it", com.kinetic.launcher.island.IslandQuick.CHOICES, s.islandSwipeLeft) {
+                    KineticSettings.setString(this@SettingsActivity, KineticSettings.ISLAND_SWIPE_LEFT, it)
+                }
+                ChoiceRow("Swipe right on it", com.kinetic.launcher.island.IslandQuick.CHOICES, s.islandSwipeRight) {
+                    KineticSettings.setString(this@SettingsActivity, KineticSettings.ISLAND_SWIPE_RIGHT, it)
+                }
             }
 
             Section("Status bar, home bar & buttons") {

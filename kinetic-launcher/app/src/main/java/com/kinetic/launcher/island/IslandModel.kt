@@ -13,6 +13,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.BatteryManager
+import kotlin.math.roundToInt
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -83,6 +84,17 @@ sealed interface IslandAlert {
     data class Celebrate(val icon: String, val text: String) : IslandAlert
     /** A Focus was switched on or off. */
     data class Focus(val name: String, val glyph: com.kinetic.launcher.FocusModes.Glyph, val color: Int, val on: Boolean) : IslandAlert
+    /** Tap or hold the resting pill: weather, next event, phone and earbud battery at a glance. */
+    data class Glance(
+        val temp: String?,
+        val sky: String?,
+        val event: String?,
+        val eventWhen: String?,
+        val battery: Int,
+        val charging: Boolean,
+        val buds: String?,
+        val budsBattery: Int?,
+    ) : IslandAlert
 }
 
 /**
@@ -120,6 +132,77 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
     @Volatile
     var lastStackDir = 1
         private set
+
+    /** True while the island is just the resting pill (nothing live, nothing showing). */
+    private val _resting = MutableStateFlow(true)
+    val resting: StateFlow<Boolean> = _resting.asStateFlow()
+    fun setResting(r: Boolean) {
+        _resting.value = r
+    }
+
+    /** Earbuds connected right now, with their last known battery. */
+    @Volatile
+    private var buds: Pair<String, Int?>? = null
+
+    fun showGlance() {
+        val bm = context.getSystemService(BatteryManager::class.java)
+        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val charging = bm.isCharging
+        val w = com.kinetic.wallpaper.WallpaperSignals.prefs(context)
+        val fresh = System.currentTimeMillis() - w.getLong("wp_weather_at", 0L) < 3 * 3600_000L
+        val temp = if (fresh && w.contains("wp_temp")) "${w.getFloat("wp_temp", 0f).roundToInt()}°" else null
+        val sky = if (fresh && w.contains("wp_code")) skyWord(w.getInt("wp_code", 0)) else null
+        val (event, whenText) = nextEvent() ?: (null to null)
+        val b = buds
+        showAlert(IslandAlert.Glance(temp, sky, event, whenText, level, charging, b?.first, b?.second))
+    }
+
+    private fun skyWord(code: Int) = when (code) {
+        0 -> "Clear"
+        1, 2 -> "Partly cloudy"
+        3 -> "Cloudy"
+        45, 48 -> "Fog"
+        51, 53, 55, 56, 57 -> "Drizzle"
+        61, 63, 65, 66, 67, 80, 81, 82 -> "Rain"
+        71, 73, 75, 77, 85, 86 -> "Snow"
+        95, 96, 99 -> "Storms"
+        else -> null
+    }
+
+    /** The next calendar event today or tomorrow: title and "in 40 min" / "at 3:30 PM". */
+    private fun nextEvent(): Pair<String, String>? = runCatching {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CALENDAR) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return null
+        val now = System.currentTimeMillis()
+        val b = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+        android.content.ContentUris.appendId(b, now)
+        android.content.ContentUris.appendId(b, now + 36 * 3600_000L)
+        context.contentResolver.query(
+            b.build(),
+            arrayOf(android.provider.CalendarContract.Instances.TITLE, android.provider.CalendarContract.Instances.BEGIN, android.provider.CalendarContract.Instances.ALL_DAY),
+            null, null, "${android.provider.CalendarContract.Instances.BEGIN} ASC",
+        )?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getInt(2) == 1) continue
+                val begin = c.getLong(1)
+                if (begin < now) continue
+                val mins = (begin - now) / 60_000
+                val whenText = when {
+                    mins < 60 -> "in $mins min"
+                    else -> {
+                        val cal = java.util.Calendar.getInstance()
+                        val today = cal.get(java.util.Calendar.DAY_OF_YEAR)
+                        cal.timeInMillis = begin
+                        val t = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(begin))
+                        if (cal.get(java.util.Calendar.DAY_OF_YEAR) == today) "at $t" else "tomorrow $t"
+                    }
+                }
+                return (c.getString(0) ?: "Event") to whenText
+            }
+        }
+        null
+    }.getOrNull()
 
     fun cycleStack(direction: Int) {
         lastStackDir = if (direction >= 0) 1 else -1
@@ -273,11 +356,18 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                     }
                 }
                 android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED -> earbudsConnected(intent)
+                android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                    val gone = runCatching {
+                        intent.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE, android.bluetooth.BluetoothDevice::class.java)?.alias
+                    }.getOrNull()
+                    if (gone == null || gone == buds?.first) buds = null
+                }
                 BATTERY_LEVEL_CHANGED -> {
                     // Some earbuds report their battery a moment after connecting.
                     val lvl = intent.getIntExtra(EXTRA_BATTERY_LEVEL, -1)
                     val a = _alert.value
                     if (lvl in 0..100 && a is IslandAlert.Earbuds && a.battery == null) _alert.value = a.copy(battery = lvl)
+                    if (lvl in 0..100) buds = buds?.copy(second = lvl)
                 }
                 Intent.ACTION_SCREEN_ON -> onScreenOn(c)
                 Intent.ACTION_USER_PRESENT -> {
@@ -330,6 +420,7 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                 addAction(Intent.ACTION_BATTERY_CHANGED)
                 addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
                 addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED)
                 addAction(BATTERY_LEVEL_CHANGED)
             },
             Context.RECEIVER_NOT_EXPORTED,
@@ -634,6 +725,7 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
             val name = device.alias ?: device.name ?: "Headphones"
             // Battery isn't public API; most phones (Samsung included) still answer this.
             val battery = runCatching { device.javaClass.getMethod("getBatteryLevel").invoke(device) as Int }.getOrNull()?.takeIf { it in 0..100 }
+            buds = name to battery
             showAlert(IslandAlert.Earbuds(name, battery))
         } catch (_: SecurityException) {
             // Nearby devices permission not given: skip quietly.
@@ -717,7 +809,8 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
         alertJob = scope.launch {
             delay(
                 when (alert) {
-                    is IslandAlert.Charging -> 3000
+                    is IslandAlert.Charging -> 4000
+                    is IslandAlert.Glance -> 6000
                     is IslandAlert.Lock -> if (alert.open) 1300 else 2500
                     is IslandAlert.Scan -> when {
                         alert.success -> 520
@@ -726,7 +819,7 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                     }
                     is IslandAlert.LowBattery -> 5000
                     is IslandAlert.Say -> (2600L + alert.text.length * 45L).coerceAtMost(7000L)
-                    is IslandAlert.Earbuds -> 3500
+                    is IslandAlert.Earbuds -> 4000
                     is IslandAlert.Ask -> 9000
                     is IslandAlert.Level -> 1500
                     is IslandAlert.Celebrate -> 3200
