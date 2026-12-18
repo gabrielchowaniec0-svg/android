@@ -130,7 +130,15 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
      * you're in the app playing it, like iOS). Nothing on the screen is read.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !::model.isInitialized) return
+        if (event == null || !::model.isInitialized) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            // You tapped something in another app while the island was open:
+            // that's "tapping away", so fold it (a backup for when Android doesn't report
+            // the outside touch itself).
+            if (event.packageName?.toString() != packageName) foldFromOutside()
+            return
+        }
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         StatusBarData.onWindowChanged()
         // Only full-screen windows count as "this app is open": a YouTube picture-in-picture
@@ -142,6 +150,21 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     }
 
     override fun onInterrupt() = Unit
+
+    /**
+     * Tapped away from the island: fold whatever is open (a live activity, the flashlight,
+     * a notification, the glance or another card), unless you're typing a reply.
+     */
+    private fun foldFromOutside() {
+        if (model.replying.value) return
+        val open = model.expanded.value || model.peek.value != null || model.alert.value != null
+        if (!open) return
+        model.collapse()
+        model.dismissPeek()
+        // Questions stay (they need an answer); other cards go.
+        val a = model.alert.value
+        if (a != null && a !is IslandAlert.Ask) model.dismissAlert()
+    }
 
     /** Volume keys: watches for the secure screenshot gesture (Up, Up, Down, Down). */
     override fun onKeyEvent(event: KeyEvent): Boolean =
@@ -304,9 +327,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) {
                     // A tap anywhere outside the island folds it back up.
-                    model.collapse()
-                    if (!model.replying.value) model.dismissPeek()
-                    model.endGame()
+                    // (This also ends Cloud Hopper: it's an alert, and alerts other than questions go.)
+                    foldFromOutside()
                     return@setOnTouchListener true
                 }
                 val screen = MotionEvent.obtain(e).apply { offsetLocation(e.rawX - e.x, e.rawY - e.y) }
