@@ -922,3 +922,8 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - After updating, Android may need the Dynamic Island switched off and on once
   (Accessibility settings) before the smart clipboard hears "Copied" messages.
 
+
+### Download speed moved to Developer options
+- It popped up for every YouTube Short or TikTok reel, so it's now in a new
+  **Developer options** section at the bottom of Settings, and off unless you
+  switch it on there.

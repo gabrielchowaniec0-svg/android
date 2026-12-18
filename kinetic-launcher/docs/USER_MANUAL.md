@@ -218,8 +218,9 @@ A black, iPhone-style pill around the front camera, above every app.
 - **Download speed:** while something big downloads or uploads (an app
   update, a game, a backup), the island shows how fast it's going ("4.2 MB/s"),
   the progress if the app shows one, and a little moving chart of the last 30
-  seconds. It goes away when things go quiet. Settings ▸ What shows in the
-  island ▸ **Download speed**.
+  seconds. It goes away when things go quiet. It's off by default, because
+  videos and reels also move a lot of data: switch it on in Settings ▸
+  **Developer options** ▸ **Download speed**.
 - **Flashlight** (see below).
 - **Music bars:** the bars next to the album art move to the real beat. Switch
   on Settings ▸ What shows in the island ▸ **Music bars follow the beat** and
