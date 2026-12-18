@@ -101,7 +101,9 @@ object LiveFeatures {
 
         TorchLive.start(app)
         scope.launch(Dispatchers.IO) { UpNext.loop(app) }
-        scope.launch(Dispatchers.IO) { Rain.loop(app) }
+        scope.launch(Dispatchers.IO) { RainMinutes.loop(app) }
+        scope.launch(Dispatchers.IO) { NetSpeed.loop(app) }
+        scope.launch(Dispatchers.IO) { Countdowns.loop(app) }
         scope.launch(Dispatchers.IO) { FlightDay.loop(app) }
         // A progress bar that finishes gets a tick ("Download done ✓").
         scope.launch {
@@ -428,45 +430,6 @@ private object UpNext {
                 ),
             ),
         )
-    }
-}
-
-// ======================================================================================
-// Rain alerts: "Rain in about 15 min" (Open-Meteo, 15-minute forecast).
-// ======================================================================================
-private object Rain {
-    private var lastCheck = 0L
-    private var lastAlert = 0L
-
-    suspend fun loop(app: Context) {
-        val power = app.getSystemService(PowerManager::class.java)
-        while (true) {
-            val now = System.currentTimeMillis()
-            if (KineticSettings.current.islandRain && power.isInteractive && now - lastCheck > 20 * 60_000) {
-                lastCheck = now
-                runCatching { check(app) }
-            }
-            delay(60_000)
-        }
-    }
-
-    private fun check(app: Context) {
-        if (System.currentTimeMillis() - lastAlert < 3 * 3600_000L) return
-        val loc = lastLocation(app) ?: return
-        val json = getJson(
-            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&minutely_15=precipitation&forecast_minutely_15=4&timezone=auto"
-                .format(Locale.US, loc.latitude, loc.longitude),
-        ) ?: return
-        val arr = json.optJSONObject("minutely_15")?.optJSONArray("precipitation") ?: return
-        if (arr.length() < 2) return
-        if (arr.optDouble(0, 0.0) >= 0.1) return // already raining
-        for (i in 1 until arr.length()) {
-            if (arr.optDouble(i, 0.0) >= 0.2) {
-                lastAlert = System.currentTimeMillis()
-                IslandBus.say("🌧", "Rain starting in about ${i * 15} min")
-                return
-            }
-        }
     }
 }
 

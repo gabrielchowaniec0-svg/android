@@ -47,7 +47,7 @@ object KineticSettings {
         val islandBrightness: Boolean = true,
         /** The next calendar event counts down in the island 15 minutes before. */
         val islandUpNext: Boolean = true,
-        /** "Rain in 15 min" when rain is about to start where you are. */
+        /** Rain in minutes: "Rain in 12 min" (or "Rain stops in 20 min") with a chart of the next 2 hours. */
         val islandRain: Boolean = true,
         /** "black", "glass" or "outline". */
         val islandTheme: String = "black",
@@ -74,6 +74,8 @@ object KineticSettings {
         val islandVisualizer: Boolean = true,
         /** Flights in your calendar get a countdown, boarding time and in-air progress. */
         val islandFlightDay: Boolean = true,
+        /** While something big downloads or uploads, the island shows how fast. */
+        val islandNetSpeed: Boolean = true,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -147,6 +149,7 @@ object KineticSettings {
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
+    const val ISLAND_NET_SPEED = "island_net_speed"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -226,6 +229,7 @@ object KineticSettings {
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
+        islandNetSpeed = p.getBoolean(ISLAND_NET_SPEED, true),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),

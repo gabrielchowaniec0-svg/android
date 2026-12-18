@@ -198,6 +198,27 @@ A black, iPhone-style pill around the front camera, above every app.
   works in airplane mode. With Wi-Fi on board, it adds the plane's real
   altitude. After landing: "Welcome to …". Settings ▸ What shows in the island
   ▸ **Flight day**.
+- **Rain in minutes:** when rain or snow will start within the hour where you
+  are, the island shows "Rain in 12 min" (or "Snow in 12 min"). When it's
+  raining and about to stop, it shows "Rain stops in 20 min". Pull it down
+  for a little bar chart of the next 2 hours (taller bars mean heavier rain),
+  so you can see when it starts and stops. **Hide** puts it away. It checks
+  every 10 minutes while the screen is on, only with location and internet.
+  Settings ▸ What shows in the island ▸ **Rain in minutes**.
+- **Countdowns:** write `countdown to christmas`, `countdown to my trip on
+  march 3` or `countdown to mom's birthday` (with no date, Kinetic looks for it
+  in your calendar). You can pin up to 3. The soonest one shows in the island
+  with the days left, then hours and minutes on the last day. It steps aside
+  while music, a timer, a call or something else is showing (except in its
+  last hour). Confetti when it arrives; it goes away by itself the next day.
+  `countdowns` lists them, `remove countdown christmas` unpins one, and
+  Settings ▸ What shows in the island ▸ **Countdowns** lists them (tap one to
+  remove it).
+- **Download speed:** while something big downloads or uploads (an app
+  update, a game, a backup), the island shows how fast it's going ("4.2 MB/s"),
+  the progress if the app shows one, and a little moving chart of the last 30
+  seconds. It goes away when things go quiet. Settings ▸ What shows in the
+  island ▸ **Download speed**.
 - **Flashlight** (see below).
 - **Music bars:** the bars next to the album art move to the real beat. Switch
   on Settings ▸ What shows in the island ▸ **Music bars follow the beat** and
@@ -207,8 +228,7 @@ A black, iPhone-style pill around the front camera, above every app.
 - **Charging and earbuds:** a bigger card with a ring that fills up to the
   battery level, the level, and "Full at …" or the earbuds' name.
 - **Pop-ups:**
-  silent/vibrate/ring, low battery at 15% (tap for Battery Saver), rain starting
-  soon, Focus on/off, and confetti when you finish something.
+  silent/vibrate/ring, low battery at 15% (tap for Battery Saver), Focus on/off, and confetti when you finish something.
 - **Privacy dots:** orange when an app uses the mic, green for the camera, red
   while the screen is recorded.
 - **Two things at once:** the second one shows as a small bubble beside the pill.
@@ -408,7 +428,11 @@ commands are at the top.
   `350 F to C`
 - `tip 20% on 45`, `split 84 between 3`, `15% off 60`
 - `define serendipity`, `translate where is the bathroom to spanish`
-- `days until christmas`, `countdown to july 4`
+- `days until christmas` (a quick answer)
+- `countdown to christmas`, `countdown to my trip on march 3`,
+  `countdown to mom's birthday`, `countdown to my flight on dec 20 at 9am`:
+  pins a countdown in the island (up to 3). `countdowns` lists them;
+  `remove countdown christmas` or `clear countdowns` removes them.
 - `flip a coin`, `roll d20`, `random number 1 to 50`,
   `pick for me: pizza, tacos, sushi`, `tell me a joke`,
   `magic 8 ball will I pass my test`

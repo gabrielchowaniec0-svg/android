@@ -872,3 +872,16 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - **Tap away to close:** tapping outside now also closes the glance, pop-up
   cards and notifications, not just big live activities, and a tap in another
   app counts too, in case Android doesn't report the outside touch.
+
+### Island live extras: rain in minutes, countdowns, download speed
+- **Rain in minutes** (replaces the old "Rain alerts" pop-up): "Rain in 12 min"
+  or "Rain stops in 20 min" as a live activity, with a bar chart of the next
+  2 hours when you pull it down. Open-Meteo 15-minute data, checked every 10
+  minutes while the screen is on.
+- **Countdowns:** `countdown to christmas`, `countdown to my trip on march 3`,
+  `countdown to mom's birthday` (found in the calendar). Up to 3, confetti
+  when they arrive, gone the next day. `countdowns`, `remove countdown …`, and
+  a list in Settings.
+- **Download speed:** while something big downloads or uploads, the speed,
+  progress and a 30-second chart. Settings switch "Download speed".
+- Live activities can now carry a small bar chart (`Live.bars`).
