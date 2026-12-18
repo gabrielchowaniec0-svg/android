@@ -220,7 +220,8 @@ fun PinPad(resetTick: Int, onDone: (String) -> Unit) {
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(key, color = Color.White, fontSize = if (key == "⌫") 24.sp else 32.sp, fontWeight = FontWeight.Light)
+                        if (key == "⌫") com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.Backspace, Color.White, 28.dp)
+                        else Text(key, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Light)
                     }
                 }
             }

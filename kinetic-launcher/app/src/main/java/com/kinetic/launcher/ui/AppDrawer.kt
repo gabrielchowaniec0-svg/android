@@ -363,15 +363,12 @@ private fun DrawerTopBar(
             modifier = Modifier.weight(1f),
         )
         Box {
-            Text(
-                "⋮",
-                color = DrawerText,
-                fontSize = 22.sp,
-                modifier = Modifier
+            Box(
+                Modifier
                     .clip(CircleShape)
                     .clickable { menuOpen = true }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) { com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.More, DrawerText, 22.dp) }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(if (libraryOn) "Page view" else "App Library view") },
@@ -824,7 +821,7 @@ private fun CommandCard(cmd: KineticCommands.Ready, onRun: () -> Unit) {
         Box(
             Modifier.size(44.dp).clip(SquircleShape).background(Brush.linearGradient(listOf(WallpaperPalette.Light, WallpaperPalette.Deep))),
             contentAlignment = Alignment.Center,
-        ) { Text(cmd.badge, color = WallpaperPalette.Glint, fontSize = 20.sp) }
+        ) { com.kinetic.launcher.ui.icons.BadgeIcon(cmd.badge, WallpaperPalette.Glint, 24.dp) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(cmd.title, color = DrawerText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -882,7 +879,7 @@ private fun SearchRow(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(badge, color = WallpaperPalette.Glint, fontSize = if (badge.length > 1) 12.sp else 16.sp, fontWeight = FontWeight.SemiBold)
+            com.kinetic.launcher.ui.icons.BadgeIcon(badge, WallpaperPalette.Glint, 20.dp)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

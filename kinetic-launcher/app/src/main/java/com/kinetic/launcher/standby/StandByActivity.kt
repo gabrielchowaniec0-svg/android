@@ -194,7 +194,11 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
                     Text(next, color = ink, fontSize = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(10.dp))
                 }
-                Text("⚡ $battery%", color = soft, fontSize = 16.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.Bolt, soft, 16.dp)
+                    Spacer(Modifier.width(4.dp))
+                    Text("$battery%", color = soft, fontSize = 16.sp)
+                }
             }
         }
     }

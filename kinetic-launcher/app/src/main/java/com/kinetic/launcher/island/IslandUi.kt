@@ -833,8 +833,8 @@ private fun BubbleContent(which: Activity, m: MediaInfo?, t: NotificationHub.Tim
         }
         Activity.Timer -> TimerGlyph(Orange, Modifier.size(s * 0.55f))
         Activity.Nav -> NavArrow(n, Modifier.size(s * 0.6f))
-        Activity.Live -> LiveHub.lives.value.firstOrNull()?.let { l -> Text(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
-        Activity.Live2 -> LiveHub.lives.value.getOrNull(1)?.let { l -> Text(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
+        Activity.Live -> LiveHub.lives.value.firstOrNull()?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
+        Activity.Live2 -> LiveHub.lives.value.getOrNull(1)?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
         Activity.Torch -> TorchGlyph(TorchLive.state.value?.on == true, Modifier.size(s * 0.42f, s * 0.6f))
         Activity.Call -> PhoneGlyph(Green, Modifier.size(s * 0.5f))
         Activity.Trip -> model.trip.value?.icon?.let { bmp ->
@@ -1001,7 +1001,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(alert.icon, color = Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                com.kinetic.launcher.ui.icons.BadgeText(alert.icon, color = Blue, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(10.dp))
                 Text(alert.text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -1024,7 +1024,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (alert.icon.isNotBlank()) {
-                    Text(alert.icon, color = Blue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    com.kinetic.launcher.ui.icons.BadgeText(alert.icon, color = Blue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(7.dp))
                 }
                 Text(
@@ -1173,7 +1173,7 @@ private fun CelebrateContent(alert: IslandAlert.Celebrate) {
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             if (alert.icon.isNotBlank()) {
-                Text(alert.icon, color = Color.White, fontSize = 17.sp)
+                com.kinetic.launcher.ui.icons.BadgeText(alert.icon, color = Color.White, fontSize = 17.sp)
                 Spacer(Modifier.width(8.dp))
             }
             Text(alert.text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1237,7 +1237,7 @@ private fun LiveCompactContent(l: Live) {
         leading = {
             Box(Modifier.size(s - 8.dp), contentAlignment = Alignment.Center) {
                 if (prog != null) LiveRing(prog, accent, Modifier.fillMaxSize())
-                Text(l.icon, color = accent, fontSize = if (prog != null) 10.sp else compactSp(), maxLines = 1)
+                com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = accent, fontSize = if (prog != null) 10.sp else compactSp(), maxLines = 1)
             }
             if (l.title.length <= 12 && l.countUpFrom == null) {
                 Spacer(Modifier.width(5.dp))
@@ -1260,7 +1260,7 @@ private fun LiveExpandedContent(l: Live) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
                 if (prog != null) LiveRing(prog, accent, Modifier.fillMaxSize())
-                Text(l.icon, color = accent, fontSize = if (prog != null) 16.sp else 24.sp)
+                com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = accent, fontSize = if (prog != null) 16.sp else 24.sp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
