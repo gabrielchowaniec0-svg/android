@@ -102,6 +102,7 @@ object LiveFeatures {
         TorchLive.start(app)
         scope.launch(Dispatchers.IO) { UpNext.loop(app) }
         scope.launch(Dispatchers.IO) { Rain.loop(app) }
+        scope.launch(Dispatchers.IO) { FlightDay.loop(app) }
         // A progress bar that finishes gets a tick ("Download done ✓").
         scope.launch {
             var last: NotificationHub.TripInfo? = null

@@ -322,13 +322,18 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
                 val dx = e.rawX - downX
                 val dy = e.rawY - downY
                 if (e.actionMasked == MotionEvent.ACTION_MOVE) lastMoveDy = dy
-                // Sideways swipe on a small island: flip to the next live thing (island stacks).
+                // Sideways swipe on a small island: flip to the next live thing (island stacks),
+                // or on the resting pill, run the quick action you picked for that side.
                 if (!pulling && !flipped && e.actionMasked == MotionEvent.ACTION_MOVE && kotlin.math.abs(dx) > 36 * density &&
                     kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f && !model.expanded.value && model.peek.value == null
                 ) {
                     flipped = true
-                    model.cycleStack(if (dx < 0) 1 else -1)
-                    com.kinetic.launcher.ui.Haptics.tick(view)
+                    if (model.resting.value) {
+                        if (IslandQuick.run(this@DynamicIslandService, model, left = dx < 0)) com.kinetic.launcher.ui.Haptics.confirm(view)
+                    } else {
+                        model.cycleStack(if (dx < 0) 1 else -1)
+                        com.kinetic.launcher.ui.Haptics.tick(view)
+                    }
                     val cancel = MotionEvent.obtain(screen).apply { action = MotionEvent.ACTION_CANCEL }
                     v.dispatchTouchEvent(cancel)
                     cancel.recycle()
@@ -339,6 +344,19 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
                         tracker?.recycle()
                         tracker = null
                     }
+                    return@setOnTouchListener true
+                }
+                // Pulling down on the resting pill still opens the notification shade, as if
+                // the island weren't there.
+                if (!pulling && !flipped && model.resting.value && e.actionMasked == MotionEvent.ACTION_MOVE &&
+                    dy > slop * 2 && kotlin.math.abs(dy) > kotlin.math.abs(dx)
+                ) {
+                    flipped = true
+                    performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                    val cancel = MotionEvent.obtain(screen).apply { action = MotionEvent.ACTION_CANCEL }
+                    v.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    screen.recycle()
                     return@setOnTouchListener true
                 }
                 // While the flashlight is on, up/down drags set its brightness instead of pulling the island.

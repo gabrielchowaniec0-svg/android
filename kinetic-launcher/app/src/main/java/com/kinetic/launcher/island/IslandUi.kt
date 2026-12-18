@@ -15,6 +15,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -260,8 +262,10 @@ fun DynamicIsland(
     fun sizeOf(md: IslandMode): Pair<Dp, Dp> = when (md) {
         IslandMode.Idle -> restW to pillH
         is IslandMode.Alert -> when (md.alert) {
-            is IslandAlert.Charging -> ChargingW to pillH
-            is IslandAlert.Earbuds -> ChargingW to pillH
+            // Bigger moments: a ring fills up under the camera.
+            is IslandAlert.Charging -> minOf(fullW, 320.dp) to (pillH + 70.dp)
+            is IslandAlert.Earbuds -> minOf(fullW, 320.dp) to (pillH + 70.dp)
+            is IslandAlert.Glance -> fullW to (pillH + 96.dp)
             // A slider under the camera.
             is IslandAlert.Level -> ChargingW to (pillH + 24.dp)
             // Confetti and a message below the camera.
@@ -349,6 +353,14 @@ fun DynamicIsland(
     var morphTo by remember { mutableStateOf<IslandMode?>(null) }
     var dragging by remember { mutableStateOf(false) }
     var settleTick by remember { mutableIntStateOf(0) }
+    /** The shape a pull started from: only its content dims as you pull. */
+    var pullFrom by remember { mutableStateOf<IslandMode?>(null) }
+    /** After a pull that opened or closed the island, the shape it reached stays drawn
+     *  while the real content fades in over it, so there's no gap however fast you pull. */
+    var ghostMode by remember { mutableStateOf<IslandMode?>(null) }
+    val ghostAlpha = remember { Animatable(0f) }
+    /** The next change of shape came from a pull: crossfade straight away, no blur or zoom. */
+    var afterPull by remember { mutableStateOf(false) }
     LaunchedEffect(targetW, targetH, targetR, settleTick, dragging) {
         if (dragging) return@LaunchedEffect
         // iOS-like: growing is a little bouncy (and the height trails the width a touch, so
@@ -376,20 +388,33 @@ fun DynamicIsland(
     val bubbleRoom = if (showBubble) (BubbleGap + pillH) * 2 else 0.dp
     var windowW by remember { mutableStateOf(targetW) }
     var windowH by remember { mutableStateOf(targetH) }
-    // While pulling, the window is already as big as the expanded shape.
-    val extraW = if (dragging) (fullW - windowW).coerceAtLeast(0.dp) else 0.dp
-    val extraH = if (dragging) (sizeOf(expandsTo ?: mode).second - windowH).coerceAtLeast(0.dp) else 0.dp
+    // While pulling, the window is already as big as the expanded shape. That extra room
+    // is kept after you let go until the island has settled: dropping it straight away
+    // used to shrink the window for a frame, so the island blinked out and slid back in.
+    var roomW by remember { mutableStateOf(0.dp) }
+    var roomH by remember { mutableStateOf(0.dp) }
     LaunchedEffect(targetW, targetH, dragging, bubbleRoom) {
+        if (dragging) {
+            roomW = maxOf(roomW, (fullW - windowW).coerceAtLeast(0.dp))
+            roomH = maxOf(roomH, (sizeOf(expandsTo ?: mode).second - windowH).coerceAtLeast(0.dp))
+        }
         windowW = maxOf(windowW, targetW + bubbleRoom)
         windowH = maxOf(windowH, targetH)
-        onWindowSize(windowW + 8.dp + extraW, top + windowH + 8.dp + extraH)
+        onWindowSize(windowW + 8.dp + roomW, top + windowH + 8.dp + roomH)
+        if (dragging) return@LaunchedEffect
         delay(700)
+        roomW = 0.dp
+        roomH = 0.dp
         windowW = targetW + bubbleRoom
         windowH = targetH
-        onWindowSize(windowW + 8.dp + extraW, top + windowH + 8.dp + extraH)
+        onWindowSize(windowW + 8.dp, top + windowH + 8.dp)
     }
 
-    val touchable = mode != IslandMode.Idle || showBubble
+    // The resting pill takes touches too when it has something to do (glance, quick swipes);
+    // pulling down on it still opens the notification shade.
+    val idleUsable = !hideResting && (settings.islandGlance || settings.islandSwipeLeft != "off" || settings.islandSwipeRight != "off")
+    val touchable = mode != IslandMode.Idle || showBubble || idleUsable
+    LaunchedEffect(mode) { model.setResting(mode == IslandMode.Idle) }
     LaunchedEffect(touchable) { onTouchable(touchable) }
     // The touch area follows the shape the island is heading to (not every animation frame).
     LaunchedEffect(touchable, targetW, targetH, showBubble, top, pillH, centerOffset) {
@@ -514,6 +539,11 @@ fun DynamicIsland(
                 model.touchPeek()
                 morphTo = if (ps.dy > 0) expandsTo else collapsesTo
                 dragging = morphTo != null
+                if (dragging) {
+                    pullFrom = mode
+                    ghostMode = null
+                    afterPull = false
+                }
             }
             val to = morphTo ?: return@LaunchedEffect
             val p = if (to == expandsTo) ps.dy / pullDist else -ps.dy / pullDist
@@ -535,7 +565,11 @@ fun DynamicIsland(
             ) {
                 model.dismissPeek()
             }
-            if (commit) {
+            if (commit && to != null) {
+                // Keep showing what the pull revealed and fade the real content in over it.
+                ghostMode = to
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { ghostAlpha.snapTo(((p - 0.35f) / 0.5f).coerceIn(0f, 1f)) }
+                afterPull = true
                 haptic()
                 when {
                     opening -> model.expand()
@@ -547,9 +581,24 @@ fun DynamicIsland(
             morphTo = null
             dragging = false
             settleTick++
-            // The fade back runs on its own scope: clearing the pull restarts this effect,
+            // The fades run on their own scope: clearing the pull restarts this effect,
             // which used to cut the fade short and leave the island's content invisible.
-            scope.launch { morph.animateTo(0f, tween(160)) }
+            if (commit && to != null) {
+                scope.launch {
+                    ghostAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
+                    ghostMode = null
+                    delay(120)
+                    // The old content has faded out by now; reset for the next pull.
+                    morph.snapTo(0f)
+                    pullFrom = null
+                    afterPull = false
+                }
+            } else {
+                scope.launch {
+                    morph.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
+                    pullFrom = null
+                }
+            }
             model.clearPull()
         }
     }
@@ -560,6 +609,7 @@ fun DynamicIsland(
             dragging = false
             settleTick++
             morph.snapTo(0f)
+            pullFrom = null
         }
     }
     // Safety net: whenever nothing is being pulled, the content is always fully visible
@@ -570,6 +620,9 @@ fun DynamicIsland(
             if (!dragging && model.pull.value == null) {
                 if (morph.value != 0f) morph.snapTo(0f)
                 if (morphTo != null) morphTo = null
+                if (ghostMode != null) ghostMode = null
+                pullFrom = null
+                afterPull = false
                 settleTick++
             }
         }
@@ -699,12 +752,22 @@ fun DynamicIsland(
                                     is IslandMode.Alert -> when (mode.alert) {
                                         is IslandAlert.LowBattery -> model.openBatterySaver()
                                         is IslandAlert.Ask -> model.answerAsk()
+                                        // Tap the glance again to put it away.
+                                        is IslandAlert.Glance -> model.dismissAlert()
                                         else -> Unit
+                                    }
+                                    IslandMode.Idle -> if (settings.islandGlance) {
+                                        haptic()
+                                        model.showGlance()
                                     }
                                     else -> Unit
                                 }
                             },
                             onLongPress = {
+                                if (mode == IslandMode.Idle && settings.islandGlance) {
+                                    haptic()
+                                    model.showGlance()
+                                }
                                 if (compactish) {
                                     haptic()
                                     model.expand()
@@ -727,7 +790,10 @@ fun DynamicIsland(
                             initialState.mode !is IslandMode.Alert && targetState.mode !is IslandMode.Alert &&
                             initialState.mode != IslandMode.Idle && targetState.mode != IslandMode.Idle
                         val top = TransformOrigin(0.5f, 0f)
-                        if (sideways) {
+                        if (afterPull) {
+                            // The pull already did the opening: just crossfade, starting now.
+                            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(140))
+                        } else if (sideways) {
                             // Swiping between live things: the new one slides in from the side you swiped.
                             val dir = model.lastStackDir
                             (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { w -> dir * w / 3 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
@@ -743,13 +809,15 @@ fun DynamicIsland(
                     label = "island",
                 ) { frame ->
                     // A soft blur while content comes and goes (like iOS), crisp once it's settled.
+                    val noBlur = afterPull
                     val blur by transition.animateFloat(transitionSpec = { tween(280, easing = FastOutSlowInEasing) }, label = "blur") {
-                        if (it == androidx.compose.animation.EnterExitState.Visible) 0f else 9f
+                        if (it == androidx.compose.animation.EnterExitState.Visible || noBlur) 0f else 9f
                     }
                     val frameLive = frame.liveId?.let { id -> lives.firstOrNull { it.id == id } } ?: liveShown
                     Box(
                         Modifier.fillMaxSize().graphicsLayer {
-                            alpha = (1f - morph.value * 2.2f).coerceIn(0f, 1f)
+                            // Only the shape you're pulling away from dims; what it opens into stays clear.
+                            alpha = if (frame.mode == pullFrom) (1f - morph.value * 2.2f).coerceIn(0f, 1f) else 1f
                             if (blur > 0.3f) renderEffect = androidx.compose.ui.graphics.BlurEffect(blur.dp.toPx(), blur.dp.toPx(), androidx.compose.ui.graphics.TileMode.Decal)
                         },
                     ) {
@@ -757,7 +825,8 @@ fun DynamicIsland(
                     }
                 }
                 // While pulling, the shape it's turning into fades in, revealed by the growing outline.
-                val preview = morphTo
+                val pulling = morphTo
+                val preview = pulling ?: ghostMode
                 if (preview != null) {
                     val (pw, ph) = sizeOf(preview)
                     Box(
@@ -765,7 +834,9 @@ fun DynamicIsland(
                             .fillMaxSize()
                             .wrapContentSize(Alignment.TopCenter, unbounded = true)
                             .requiredSize(pw, ph)
-                            .graphicsLayer { alpha = ((morph.value - 0.35f) / 0.5f).coerceIn(0f, 1f) }
+                            .graphicsLayer {
+                                alpha = if (pulling != null) ((morph.value - 0.35f) / 0.5f).coerceIn(0f, 1f) else ghostAlpha.value
+                            }
                     ) {
                         IslandContent(preview, media, c, t, n, p, replying, model, cameraRoom, liveShown)
                     }
@@ -961,33 +1032,22 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
                 },
             )
         }
-        is IslandAlert.Earbuds -> CompactSplit(
-            leading = {
-                HeadphonesGlyph(Modifier.size(s * 0.5f))
-                Spacer(Modifier.width(6.dp))
-                Text(alert.name, color = Color.White, fontSize = compactSp(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            trailing = {
-                alert.battery?.let { b ->
-                    Text("$b%", color = if (b <= 20) Red else Green, fontSize = compactSp(), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Spacer(Modifier.width(6.dp))
-                    BatteryGlyph(b / 100f, if (b <= 20) Red else Green, Modifier.size(s * 0.78f, s * 0.38f))
-                } ?: Text("Connected", color = Grey, fontSize = compactSp(), maxLines = 1)
-            },
+        is IslandAlert.Earbuds -> MomentCard(
+            ring = alert.battery?.let { it / 100f },
+            ringColor = if ((alert.battery ?: 100) <= 20) Red else Green,
+            centre = { HeadphonesGlyph(Modifier.size(22.dp)) },
+            title = alert.name,
+            detail = alert.battery?.let { "$it% battery" } ?: "Connected",
         )
-        is IslandAlert.Charging -> CompactSplit(
-            leading = {
-                Text(
-                    alert.fullAt?.let { "Full at $it" } ?: "Charging",
-                    color = Color.White, fontSize = compactSp(), fontWeight = FontWeight.SemiBold, maxLines = 1,
-                )
-            },
-            trailing = {
-                Text("${alert.level}%", color = Green, fontSize = compactSp(), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Spacer(Modifier.width(6.dp))
-                BatteryGlyph(alert.level / 100f, Green, Modifier.size(s * 0.78f, s * 0.38f))
-            },
+        is IslandAlert.Charging -> MomentCard(
+            ring = alert.level / 100f,
+            ringColor = if (alert.level <= 20) Red else Green,
+            centre = { BoltGlyph(Green, Modifier.size(18.dp, 22.dp)) },
+            title = "${alert.level}%",
+            detail = alert.fullAt?.let { "Full at $it" } ?: "Charging",
+            big = true,
         )
+        is IslandAlert.Glance -> GlanceCard(alert)
         is IslandAlert.Lock -> CompactSplit(
             leading = { LockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
             trailing = {},
@@ -1947,7 +2007,11 @@ private fun Art(m: MediaInfo, size: Dp, radius: Dp) {
     }
 }
 
-/** Five bars bouncing to the music, tinted from the album art (still dots when paused). */
+/**
+ * Five bars tinted from the album art. They move to the real sound when Kinetic may
+ * listen to what's playing (AudioPulse), otherwise they bounce on their own; still
+ * dots when paused.
+ */
 @Composable
 private fun Waveform(playing: Boolean, color: Color, modifier: Modifier) {
     val t = rememberInfiniteTransition(label = "wave")
@@ -1955,12 +2019,24 @@ private fun Waveform(playing: Boolean, color: Color, modifier: Modifier) {
     val levels = durations.map { d ->
         t.animateFloat(0.25f, 1f, infiniteRepeatable(tween(d), RepeatMode.Reverse), label = "bar")
     }
+    val context = LocalContext.current
+    DisposableEffect(playing) {
+        if (playing) AudioPulse.acquire(context.applicationContext)
+        onDispose { if (playing) AudioPulse.release() }
+    }
+    val live by AudioPulse.bands.collectAsState()
+    // Each bar springs to the sound so it looks smooth between the 20-a-second readings.
+    val real = (0 until AudioPulse.BANDS).map { i ->
+        animateFloatAsState(live?.getOrNull(i) ?: 0f, spring(dampingRatio = 0.6f, stiffness = 900f), label = "real")
+    }
+    val useReal = live != null && playing
     val amount by animateFloatAsState(if (playing) 1f else 0f, tween(300), label = "amount")
     Canvas(modifier) {
         val n = levels.size
         val barW = size.width / (n * 2 - 1)
-        levels.forEachIndexed { i, level ->
-            val hFrac = 0.18f + (level.value - 0.18f) * amount
+        levels.forEachIndexed { i, anim ->
+            val v = if (useReal) 0.22f + real[i].value * 0.78f else anim.value
+            val hFrac = 0.18f + (v - 0.18f) * amount
             val bh = (size.height * hFrac).coerceAtLeast(barW)
             drawRoundRect(
                 color = color,
@@ -2313,5 +2389,125 @@ private fun ScreenshotContent(alert: IslandAlert.Screenshot) {
                     }
             }
         }
+    }
+}
+
+/**
+ * Charging and earbuds: a ring that sweeps up to the battery level (with a little
+ * overshoot glow), the level, and a line under it — hanging below the camera.
+ */
+@Composable
+private fun MomentCard(
+    ring: Float?,
+    ringColor: Color,
+    centre: @Composable () -> Unit,
+    title: String,
+    detail: String,
+    big: Boolean = false,
+) {
+    val s = LocalPill.current
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(ring) {
+        if (ring != null) sweep.animateTo(ring.coerceIn(0.02f, 1f), tween(900, delayMillis = 150, easing = FastOutSlowInEasing))
+    }
+    // A soft pulse around the ring while it fills.
+    val pulse = rememberInfiniteTransition(label = "momentPulse")
+    val glow by pulse.animateFloat(0.25f, 0.6f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "glow")
+    Row(
+        Modifier.fillMaxSize().padding(top = s - 2.dp, start = 18.dp, end = 18.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 5.dp.toPx()
+                val inset = stroke / 2 + 1.dp.toPx()
+                val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                drawArc(Color.White.copy(alpha = 0.14f), -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                if (ring != null) {
+                    drawArc(ringColor.copy(alpha = glow * 0.35f), -90f, 360f * sweep.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke * 2.2f, cap = StrokeCap.Round))
+                    drawArc(ringColor, -90f, 360f * sweep.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+            }
+            centre()
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title, color = Color.White, fontSize = if (big) 26.sp else 18.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(detail, color = Grey, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A lightning bolt for charging. */
+@Composable
+private fun BoltGlyph(color: Color, modifier: Modifier) = Canvas(modifier) {
+    val w = size.width
+    val h = size.height
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(w * 0.62f, 0f)
+        lineTo(w * 0.08f, h * 0.58f)
+        lineTo(w * 0.46f, h * 0.58f)
+        lineTo(w * 0.36f, h)
+        lineTo(w * 0.92f, h * 0.40f)
+        lineTo(w * 0.54f, h * 0.40f)
+        close()
+    }
+    drawPath(path, color)
+}
+
+/** Tap or hold the resting pill: weather, next event and battery in one card. */
+@Composable
+private fun GlanceCard(g: IslandAlert.Glance) {
+    val s = LocalPill.current
+    Row(
+        Modifier.fillMaxSize().padding(top = s + 2.dp, start = 14.dp, end = 14.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GlanceTile(Modifier.weight(1f), g.temp ?: "--", g.sky ?: "Weather")
+        GlanceTile(Modifier.weight(1.5f), g.event ?: "Nothing coming up", g.eventWhen ?: "Calendar", compact = true)
+        Box(
+            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniRing(g.battery / 100f, if (g.battery <= 20) Red else Green, if (g.charging) "+" else "${g.battery}")
+                if (g.budsBattery != null) {
+                    MiniRing(g.budsBattery / 100f, if (g.budsBattery <= 20) Red else Green, null) { HeadphonesGlyph(Modifier.size(12.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlanceTile(modifier: Modifier, big: String, small: String, compact: Boolean = false) {
+    Column(
+        modifier.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            big, color = Color.White, fontSize = if (compact) 15.sp else 24.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = if (compact) 2 else 1, overflow = TextOverflow.Ellipsis, lineHeight = if (compact) 18.sp else 26.sp,
+        )
+        Text(small, color = Grey, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A small battery ring with a number (or a glyph) in the middle. */
+@Composable
+private fun MiniRing(level: Float, color: Color, label: String?, centre: (@Composable () -> Unit)? = null) {
+    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 3.5.dp.toPx()
+            val inset = stroke / 2
+            val arc = Size(size.width - stroke, size.height - stroke)
+            drawArc(Color.White.copy(alpha = 0.16f), -90f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+            drawArc(color, -90f, 360f * level.coerceIn(0.02f, 1f), false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        if (label != null) Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        centre?.invoke()
     }
 }

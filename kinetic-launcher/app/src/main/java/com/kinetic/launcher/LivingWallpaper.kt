@@ -174,7 +174,9 @@ object LivingWallpaper {
         val rain = runCatching {
             val url = URL(
                 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&timezone=auto&forecast_days=1"
+                    "&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=sunrise,sunset&timezone=auto&forecast_days=1" +
+                    // °F in the US, °C elsewhere (for the island's glance).
+                    (if (java.util.Locale.getDefault().country in setOf("US", "LR", "MM")) "&temperature_unit=fahrenheit" else "")
             )
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
@@ -184,6 +186,9 @@ object LivingWallpaper {
                 val json = JSONObject(conn.inputStream.bufferedReader().readText())
                 val cur = json.getJSONObject("current")
                 val code = cur.optInt("weather_code", 0)
+                // Kept for the island's glance view, so it never needs its own lookup.
+                prefs.edit().putInt("wp_code", code).putFloat("wp_temp", cur.optDouble("temperature_2m", 0.0).toFloat())
+                    .putLong("wp_weather_at", System.currentTimeMillis()).apply()
                 if (extraOn) {
                     WallpaperSignals.snow = when (code) {
                         71, 85 -> 0.4f
