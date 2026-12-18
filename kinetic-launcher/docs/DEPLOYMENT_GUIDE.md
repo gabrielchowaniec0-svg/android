@@ -857,3 +857,26 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - No emoji: anything that used to be an emoji or a text symbol is drawn as
   one of these icons instead (an emoji with no icon is still left out).
 - See them all in `docs/icons-preview.png`.
+
+### Island: one-time codes, smart clipboard and drop shelf
+- **One-time codes:** codes in text, email, bank and sign-in notifications show
+  big in the island with **Copy** (12 seconds, swipe up to dismiss). Never on
+  the lock screen; shown after unlocking instead. Detection is in
+  `island/CodeFinder.kt` with tests in `CodeFinderTest`.
+- **Smart clipboard:** copying a flight, parcel number, address, link, phone
+  number or email offers Track / Track package / Directions / Open / Call /
+  Email. It reacts to "Copied" messages and Copy-button taps (the island's
+  accessibility service now also receives notification-state, click and
+  announcement events for this), then briefly focuses a 1×1 invisible window to
+  read the clipboard. Samsung may show "Kinetic pasted from…". Detection is in
+  `island/ClipSense.kt` with tests in `ClipSenseTest`.
+- **Drop shelf:** drag photos, links or text onto the island to keep them for
+  an hour; drag them back out into any app. Photos are copied to
+  `cache/shelf/` and shared through the existing `vaultfiles` FileProvider.
+  A tiny invisible activity (`ShelfDropActivity`) takes Android's drag-and-drop
+  read permission for dropped photos.
+- New switches in Settings ▸ What shows in the island: **One-time codes**,
+  **Smart clipboard**, **Drop shelf** (all on by default).
+- After updating, Android may need the Dynamic Island switched off and on once
+  (Accessibility settings) before the smart clipboard hears "Copied" messages.
+

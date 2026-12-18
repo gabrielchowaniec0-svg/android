@@ -49,6 +49,11 @@ internal object CodeFinder {
         RegexOption.IGNORE_CASE,
     )
 
+    private val PROMO = Regex(
+        "promo|coupon|discount|voucher|gift ?card|% off|rabat\\w*|kupon\\w*|zni[żz]k\\w*|promocj\\w*|gutschein|rabattcode|cup[óo]n|descuento|r[ée]duction",
+        RegexOption.IGNORE_CASE,
+    )
+
     private val CURRENCY_AFTER = Regex(
         "^\\s?(?:z[łl]|pln|usd|eur|gbp|chf|sek|nok|dkk|czk|huf|dollars?|euros?|z[łl]otych|%|kg|km|mi|miles|mph|ft|lb|lbs|" +
             "mb|gb|kb|mah|cal|kcal|points|pts|punkt\\w*|steps|krok\\w*)(?![\\p{L}])",
@@ -74,6 +79,8 @@ internal object CodeFinder {
     fun find(text: String?): Found? {
         if (text.isNullOrBlank() || text.length > 2000) return null
         if (!hasKeyword(text)) return null
+        // Promo and discount codes aren't one-time sign-in codes.
+        if (PROMO.containsMatchIn(text)) return null
         // Blank out things that only look like codes, keeping positions the same.
         val masked = StringBuilder(text)
         fun blank(r: IntRange) = r.forEach { masked.setCharAt(it, '~') }
