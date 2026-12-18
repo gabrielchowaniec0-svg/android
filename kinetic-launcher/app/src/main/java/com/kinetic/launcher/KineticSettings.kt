@@ -74,6 +74,21 @@ object KineticSettings {
         val islandVisualizer: Boolean = true,
         /** Flights in your calendar get a countdown, boarding time and in-air progress. */
         val islandFlightDay: Boolean = true,
+        // Island Studio
+        /** 100 = a round pill, 0 = a squarer "squircle". */
+        val islandCorner: Int = 100,
+        /** The resting pill's width: "small", "medium" or "large" (its height is [islandGapDp]). */
+        val islandRestWidth: String = "medium",
+        /** Outline glow: "none", "orange", "blue", "green", "purple", "pink", "white", "album" or "custom". */
+        val islandGlow: String = "album",
+        /** 0..100; 50 is the original glow. */
+        val islandGlowStrength: Int = 50,
+        /** ARGB colour for the "custom" glow. */
+        val islandGlowCustom: Int = com.kinetic.launcher.island.IslandStyle.DEFAULT_CUSTOM,
+        /** How the island grows and shrinks: "snappy", "bouncy" or "smooth". */
+        val islandMotion: String = "bouncy",
+        /** Soft clicks when the island opens and closes. */
+        val islandSounds: Boolean = false,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -147,6 +162,13 @@ object KineticSettings {
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
+    const val ISLAND_CORNER = "island_corner"
+    const val ISLAND_REST_WIDTH = "island_rest_width"
+    const val ISLAND_GLOW = "island_glow"
+    const val ISLAND_GLOW_STRENGTH = "island_glow_strength"
+    const val ISLAND_GLOW_CUSTOM = "island_glow_custom"
+    const val ISLAND_MOTION = "island_motion"
+    const val ISLAND_SOUNDS = "island_sounds"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -226,6 +248,13 @@ object KineticSettings {
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
+        islandCorner = p.getInt(ISLAND_CORNER, 100),
+        islandRestWidth = p.getString(ISLAND_REST_WIDTH, "medium") ?: "medium",
+        islandGlow = p.getString(ISLAND_GLOW, "album") ?: "album",
+        islandGlowStrength = p.getInt(ISLAND_GLOW_STRENGTH, 50),
+        islandGlowCustom = p.getInt(ISLAND_GLOW_CUSTOM, com.kinetic.launcher.island.IslandStyle.DEFAULT_CUSTOM),
+        islandMotion = p.getString(ISLAND_MOTION, "bouncy") ?: "bouncy",
+        islandSounds = p.getBoolean(ISLAND_SOUNDS, false),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),

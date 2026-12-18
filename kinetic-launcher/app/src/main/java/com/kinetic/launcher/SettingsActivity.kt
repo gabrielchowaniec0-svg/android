@@ -350,6 +350,9 @@ class SettingsActivity : ComponentActivity() {
 
             // ---- island -------------------------------------------------------------------
             Section("Dynamic Island") {
+                LinkRow("Island Studio", "Shape, glow colour, animation style, sounds and a mini game, with a live preview", on = true) {
+                    startActivity(Intent(this@SettingsActivity, com.kinetic.launcher.ui.IslandStudioActivity::class.java))
+                }
                 ChoiceRow(
                     "Island look",
                     listOf("black" to "Black", "glass" to "Glass", "outline" to "Outline"),

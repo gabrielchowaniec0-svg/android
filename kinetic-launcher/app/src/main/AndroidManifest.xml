@@ -139,6 +139,14 @@
             android:label="Wallpaper"
             android:theme="@style/Theme.Kinetic" />
 
+        <!-- Island Studio: the Dynamic Island's shape, glow, animation and sounds, with a live preview. -->
+        <activity
+            android:name=".ui.IslandStudioActivity"
+            android:taskAffinity=""
+            android:exported="false"
+            android:label="Island Studio"
+            android:theme="@style/Theme.Kinetic" />
+
         <!-- Focus picker (also opened by long-pressing the Focus quick-settings tile). -->
         <activity
             android:name=".FocusActivity"
