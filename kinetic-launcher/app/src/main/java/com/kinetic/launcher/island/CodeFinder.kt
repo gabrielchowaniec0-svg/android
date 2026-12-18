@@ -54,6 +54,12 @@ internal object CodeFinder {
         RegexOption.IGNORE_CASE,
     )
 
+    /** "code: ", "code is ", "kod to " straight before the number (nothing else in between). */
+    private val STRICT_AFTER_KEYWORD = Regex(
+        "(?<![\\p{L}])(?:code|otp|passcode|pin|kod|has[łl]o|c[óo]digo|codice|koodi)[^\\p{L}\\d]{0,3}(?:is|to|jest|ist|est|es|lautet|e)?[^\\p{L}\\d]{0,3}$",
+        RegexOption.IGNORE_CASE,
+    )
+
     private val CURRENCY_AFTER = Regex(
         "^\\s?(?:z[łl]|pln|usd|eur|gbp|chf|sek|nok|dkk|czk|huf|dollars?|euros?|z[łl]otych|%|kg|km|mi|miles|mph|ft|lb|lbs|" +
             "mb|gb|kb|mah|cal|kcal|points|pts|punkt\\w*|steps|krok\\w*)(?![\\p{L}])",
@@ -123,7 +129,7 @@ internal object CodeFinder {
             val digits = value.filter(Char::isDigit)
             if (digits.length == 4 && value.length == 4) {
                 val n = digits.toInt()
-                if (n in 1950..2099 && !RIGHT_AFTER_KEYWORD.containsMatchIn(before.takeLast(40))) return true
+                if (n in 1950..2099 && !STRICT_AFTER_KEYWORD.containsMatchIn(before.takeLast(24))) return true
             }
             return false
         }
