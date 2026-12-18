@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Draws the island. Only notices which app is in front (to hide a song while you're in its app), and that you tapped
      somewhere else (to fold the open island); can't read window contents.
+     Smart clipboard: also hears "Copied" messages and taps on Copy buttons (only those words are checked, nothing is kept).
      Also watches the volume keys (only for the secure screenshot gesture) and may take a screenshot when you do it. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeNotificationStateChanged|typeViewClicked|typeAnnouncement"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="false"
     android:canRequestFilterKeyEvents="true"

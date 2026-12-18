@@ -215,6 +215,15 @@
             android:exported="false"
             android:theme="@style/Theme.Kinetic.Invisible" />
 
+        <!-- Drop shelf: takes Android's permission to read a photo dropped on the island, then closes. -->
+        <activity
+            android:name=".island.ShelfDropActivity"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.Kinetic.Invisible" />
+
         <!-- Level, ruler and sound meter ("level", "ruler", "decibels"). -->
         <activity
             android:name=".ui.ToolsActivity"

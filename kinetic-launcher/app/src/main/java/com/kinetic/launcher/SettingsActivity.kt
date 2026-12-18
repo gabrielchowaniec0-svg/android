@@ -429,6 +429,9 @@ class SettingsActivity : ComponentActivity() {
                     on = countdowns.isNotEmpty(),
                 ) { editCountdowns() }
                 SwitchRow("Flight day", "A flight in your calendar counts down, shows boarding and the gate, then how far along you are in the air (works in airplane mode)", s.islandFlightDay, bool(KineticSettings.ISLAND_FLIGHT_DAY))
+                SwitchRow("One-time codes", "Codes from texts and emails show big in the island with a Copy button (never on the lock screen)", s.islandCodes, bool(KineticSettings.ISLAND_CODES))
+                SwitchRow("Smart clipboard", "Copy a flight, address, link, phone number or parcel number and the island offers Track, Directions, Open or Call", s.islandSmartClipboard, bool(KineticSettings.ISLAND_SMART_CLIPBOARD))
+                SwitchRow("Drop shelf", "Drag photos, links or text onto the island to keep them for an hour, then drag them out into any app", s.islandShelf, bool(KineticSettings.ISLAND_SHELF))
                 SwitchRow(
                     "Music bars follow the beat",
                     if (com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity)) "The bars next to the album art move to the real sound"

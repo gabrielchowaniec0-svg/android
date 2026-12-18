@@ -117,6 +117,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         com.kinetic.launcher.FocusModes.init(this)
         model = IslandModel(this, scope)
         model.start()
+        clipWatch = ClipboardWatch(this).also { it.start() }
         // When Notification access is switched on later, start showing music too.
         scope.launch { NotificationHub.connected.collect { if (it) model.listenForSessions() } }
         // The home screen also says when it comes to the front (more reliable than events).
@@ -130,6 +131,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
      * you're in the app playing it, like iOS). Nothing on the screen is read.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Smart clipboard: only looks for "Copied" / "Copy" (ClipboardWatch.kt).
+        event?.let { clipWatch?.onEvent(it) }
         if (event == null || !::model.isInitialized) return
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             // You tapped something in another app while the island was open:
@@ -188,6 +191,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         homeBarView?.visibility = if (landscape) View.GONE else View.VISIBLE
         sideBarView?.visibility = if (landscape) View.VISIBLE else View.GONE
         SidewaysBar.turned(landscape)
+        shelf?.sideways(landscape)
         if (!landscape) measureHole()
     }
 
@@ -200,6 +204,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         if (instance === this) instance = null
         shake?.stop()
         standBy?.stop()
+        clipWatch?.stop()
         removeIsland()
         if (::model.isInitialized) model.stop()
         scope.cancel()
@@ -430,12 +435,15 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         runCatching { wm.addView(t, tp) }.onFailure { touchView = null }
         addHomeBar(wm)
         addSidewaysBar(wm)
+        // Drop shelf (Shelf.kt): its drop target sits above the island's touch window.
+        shelf = ShelfWindows(this, wm, holeX, holeY).also { it.add() }
         // Started while the phone was sideways: hide straight away (no rotation event comes).
         applyOrientation(resources.configuration)
     }
 
     /** Moves the touch window over the island ([r] in screen px), or switches it off (null). */
     private fun placeTouchArea(r: android.graphics.Rect?) {
+        shelf?.islandAt(r)
         val tp = touchParams ?: return
         val t = touchView ?: return
         if (r == null || r.isEmpty) {
@@ -535,6 +543,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     }
 
     private fun removeIsland() {
+        shelf?.remove()
+        shelf = null
         homeBarView?.let { h -> runCatching { windowManager?.removeView(h) } }
         homeBarView = null
         sideBarView?.let { s -> runCatching { windowManager?.removeView(s) } }
@@ -551,6 +561,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     private var shake: ShakeDetector? = null
     private var secureShot: SecureScreenshot? = null
     private var standBy: com.kinetic.launcher.standby.StandByWatcher? = null
+    private var clipWatch: ClipboardWatch? = null
+    private var shelf: ShelfWindows? = null
 
     companion object {
         @Volatile

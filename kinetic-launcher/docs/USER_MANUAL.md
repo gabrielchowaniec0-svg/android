@@ -245,6 +245,60 @@ A black, iPhone-style pill around the front camera, above every app.
 - While the flashlight is on, swiping up or down on the island controls the
   light instead of opening or closing the island.
 
+**One-time codes**
+- When a text, email, bank or sign-in app sends a code ("Your verification code
+  is 482913", "G-123456 is your Google code", "Twój kod to 4821"), the island
+  shows the code in big letters for about 12 seconds, with **Copy**. Tap Copy
+  (or anywhere on it) and the island says "Copied". Swipe it up to dismiss it.
+- It ignores numbers that only look like codes: phone numbers, prices, dates,
+  times, years, order and tracking numbers.
+- For privacy it never shows a code on the lock screen. A code that arrives
+  while the phone is locked shows right after you unlock (within 3 minutes).
+- Needs Notification access (the same one the message drop-downs use).
+- Settings ▸ What shows in the island ▸ **One-time codes**.
+
+**Smart clipboard**
+- Copy something and the island offers the right button for about 9 seconds:
+  - a flight number (UA123, LO 3) → **Track** (live in the island, like the
+    "track UA123" command)
+  - a parcel number (UPS, USPS, FedEx, DHL, Amazon, Poczta Polska) → **Track
+    package** (opens the carrier's tracking page)
+  - an address → **Directions** (Google Maps)
+  - a link → **Open**, a phone number → **Call** (opens the dialer), an email
+    address → **Email**
+  - a one-time code → "Code copied, ready to paste"
+- Android doesn't let apps watch the clipboard in the background, so Kinetic
+  waits until an app says "Copied" (or you tap a **Copy** button), then reads
+  the clipboard once. Because of that, Samsung may show a small "Kinetic pasted
+  from…" message. To hide it: Samsung Settings ▸ Security and privacy ▸ More
+  privacy settings ▸ turn off **Show clipboard access**.
+- Some apps copy silently (no "Copied" message and no Copy button Kinetic can
+  see). Then nothing happens; that's expected.
+- What you copied is never saved; it only lives in the island's pop-up.
+  Passwords and other things marked private are never shown.
+- Settings ▸ What shows in the island ▸ **Smart clipboard**.
+
+**Drop shelf**
+- **Keep something:** in Gallery, Chrome, My Files and most apps, hold a photo,
+  link or bit of selected text until it lifts, then drag it up onto the island.
+  The island glows orange; let go when it says "Keep on the shelf".
+- A small round badge beside the island shows the newest thing (a number shows
+  when there's more than one).
+- **Open the shelf:** tap the badge, or tap the resting island. Your things are
+  in a row:
+  - **Drag one out** into any app (a chat, an email, the other side of split
+    screen) to drop it there.
+  - **Tap** one to open it (a link opens, text is copied).
+  - **Hold** one to remove it. **Clear all** empties the shelf.
+  - Tap anywhere else to close the shelf.
+- Things stay for an hour, then disappear. Photos and files are copied into
+  Kinetic's private storage only for that hour, and the shelf is emptied when
+  Kinetic restarts.
+- Not every app lets you drag things out of it. Some (for example Samsung
+  Gallery outside split screen on some versions) only allow dragging inside
+  themselves; then the island won't light up.
+- Settings ▸ What shows in the island ▸ **Drop shelf**.
+
 **Volume and brightness sliders**
 - The volume buttons show Kinetic's slider in the island. Calls still use
   Samsung's. Hold a button to keep changing the volume.
@@ -736,6 +790,11 @@ Settings ▸ Gestures:
 - Samsung's notification shade can't be detected, and Kinetic can't hide
   Samsung's Do Not Disturb icon (QuickStar can't either).
 - Launchers can't block an app opened from Recents or another app's link.
+- Apps can't watch the clipboard in the background, so the smart clipboard
+  only reacts when an app shows "Copied" or you tap a Copy button, and Samsung
+  may say "Kinetic pasted from…" when it reads it.
+- Apps decide whether their photos, links and text can be dragged out of them,
+  so not everything can go on the drop shelf.
 - One UI sometimes keeps the lock-screen wallpaper for Samsung's own wallpapers.
 - App shortcuts in the long-press menu only appear while Kinetic is the default
   Home app.
