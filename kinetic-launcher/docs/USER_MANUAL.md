@@ -152,8 +152,10 @@ A black, iPhone-style pill around the front camera, above every app.
 - **Swipe sideways:** when two or more things are live, brings the next one to
   the front. Dots under the island show which one you're on.
 - **Swipe up on a message or question** to dismiss it.
-- **Tap outside** to fold it. It also folds by itself after a few seconds, and
-  when the screen turns off.
+- **Tap outside** to fold it: anything open (a live activity, the flashlight,
+  a notification, the glance or a pop-up card) closes. Questions stay until you
+  answer. It also folds by itself after a few seconds, and when the screen turns
+  off.
 - **The resting pill** (the small island when nothing's going on):
   - **Tap or hold** it for the **glance view**: the weather, your next event,
     and your phone and earbud battery. Tap it again, swipe it up, or wait a few
@@ -213,10 +215,12 @@ A black, iPhone-style pill around the front camera, above every app.
 
 **Flashlight, like iOS 18**
 - When the flashlight is on (however you turned it on), the island shows a small
-  flashlight icon.
+  flashlight icon with a brightness meter that changes live.
 - Tap it to open a flashlight shining its beam upward. Drag up for brighter (the
-  beam reaches further) and down for dimmer. It ticks at each step. Tap the
-  flashlight to switch it off or on.
+  beam reaches further) and down for dimmer. A short drag covers the whole
+  range: drag all the way down to switch it off, all the way up for full
+  brightness (with a firmer buzz at each end), and up again from off to switch
+  it back on. It ticks at each step. Tap the flashlight to switch it off or on.
 - While the flashlight is on, swiping up or down on the island controls the
   light instead of opening or closing the island.
 

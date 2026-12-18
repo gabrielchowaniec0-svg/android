@@ -857,3 +857,18 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - No emoji: anything that used to be an emoji or a text symbol is drawn as
   one of these icons instead (an emoji with no icon is still left out).
 - See them all in `docs/icons-preview.png`.
+
+### Island polish (from the flashlight video)
+- **Open and close:** tapping the island open or closed no longer shows an
+  empty black box for a moment. Each shape's content is laid out at its final
+  size, and the growing outline reveals it while the old content fades out at
+  the same time.
+- **Flashlight:** a shorter drag covers off to full; the bottom end switches it
+  off and the top end is full brightness, with a firmer buzz at each end.
+  Dragging up from off switches it on again.
+- **Live icons:** the flashlight's brightness meter, the second-activity
+  bubble, trips and scores now redraw the moment they change (some only
+  updated when something else on the island changed).
+- **Tap away to close:** tapping outside now also closes the glance, pop-up
+  cards and notifications, not just big live activities, and a tap in another
+  app counts too, in case Android doesn't report the outside touch.
