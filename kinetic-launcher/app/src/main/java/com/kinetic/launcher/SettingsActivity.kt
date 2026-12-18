@@ -419,7 +419,6 @@ class SettingsActivity : ComponentActivity() {
                 SwitchRow("Up next", "Your next calendar event counts down 15 minutes before", s.islandUpNext, bool(KineticSettings.ISLAND_UP_NEXT))
                 SwitchRow("Rain in minutes", "\u201CRain in 12 min\u201D or \u201CRain stops in 20 min\u201D, with a chart of the next 2 hours (needs location)", s.islandRain, bool(KineticSettings.ISLAND_RAIN))
                 SwitchRow("Earbuds & headphones", "Show when they connect, with their battery", s.islandEarbuds, bool(KineticSettings.ISLAND_EARBUDS))
-                SwitchRow("Download speed", "While something big downloads or uploads, see how fast it's going", s.islandNetSpeed, bool(KineticSettings.ISLAND_NET_SPEED))
                 val countdowns by com.kinetic.launcher.island.Countdowns.all.collectAsState()
                 LaunchedEffect(Unit) { com.kinetic.launcher.island.Countdowns.load(this@SettingsActivity) }
                 LinkRow(
@@ -589,6 +588,15 @@ class SettingsActivity : ComponentActivity() {
                 LinkRow("Report a problem", "Makes one file with Kinetic's log (crashes, errors) and settings to send. Nothing is sent by itself.", on = false) {
                     ProblemReport.send(this@SettingsActivity)
                 }
+            }
+
+            // Extras that are handy for testing but too busy for every day.
+            Section("Developer options") {
+                SwitchRow(
+                    "Download speed",
+                    "Shows upload and download speed in the island whenever the phone moves a lot of data (videos and reels count too)",
+                    s.islandNetSpeed, bool(KineticSettings.ISLAND_NET_SPEED),
+                )
             }
             Spacer(Modifier.height(24.dp))
         }

@@ -96,7 +96,7 @@ object KineticSettings {
         /** Soft clicks when the island opens and closes. */
         val islandSounds: Boolean = false,
         /** While something big downloads or uploads, the island shows how fast. */
-        val islandNetSpeed: Boolean = true,
+        val islandNetSpeed: Boolean = false,
         // Home
         val notificationRings: Boolean = true,
         val iconSizeDp: Int = 60,
@@ -180,7 +180,8 @@ object KineticSettings {
     const val ISLAND_GLOW_CUSTOM = "island_glow_custom"
     const val ISLAND_MOTION = "island_motion"
     const val ISLAND_SOUNDS = "island_sounds"
-    const val ISLAND_NET_SPEED = "island_net_speed"
+    // New key: it moved to Developer options and starts off (videos kept setting it off).
+    const val ISLAND_NET_SPEED = "island_net_speed_dev"
     const val RINGS = "notification_rings"
     const val ICON_SIZE = "icon_size_dp"
     const val HAPTICS = "haptics"
@@ -270,7 +271,7 @@ object KineticSettings {
         islandGlowCustom = p.getInt(ISLAND_GLOW_CUSTOM, com.kinetic.launcher.island.IslandStyle.DEFAULT_CUSTOM),
         islandMotion = p.getString(ISLAND_MOTION, "bouncy") ?: "bouncy",
         islandSounds = p.getBoolean(ISLAND_SOUNDS, false),
-        islandNetSpeed = p.getBoolean(ISLAND_NET_SPEED, true),
+        islandNetSpeed = p.getBoolean(ISLAND_NET_SPEED, false),
         notificationRings = p.getBoolean(RINGS, true),
         iconSizeDp = p.getInt(ICON_SIZE, 60),
         haptics = p.getBoolean(HAPTICS, true),
