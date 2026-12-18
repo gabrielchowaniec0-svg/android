@@ -147,15 +147,24 @@ A black, iPhone-style pill around the front camera, above every app.
 - **Tap:** opens the app behind what it's showing.
 - **Hold, or pull down:** opens it bigger. It follows your finger. Let go past
   about a third of the way (or flick) and it finishes opening; otherwise it
-  settles back.
+  settles back. It opens and closes smoothly however fast you pull.
 - **Push up** on a big island to fold it.
 - **Swipe sideways:** when two or more things are live, brings the next one to
   the front. Dots under the island show which one you're on.
 - **Swipe up on a message or question** to dismiss it.
 - **Tap outside** to fold it. It also folds by itself after a few seconds, and
   when the screen turns off.
-- While resting, it lets touches through, so pulling the shade down from the
-  middle still works. It hides when the phone is sideways (most full-screen
+- **The resting pill** (the small island when nothing's going on):
+  - **Tap or hold** it for the **glance view**: the weather, your next event,
+    and your phone and earbud battery. Tap it again, swipe it up, or wait a few
+    seconds to put it away.
+  - **Swipe left or right** on it for a quick action you choose in Settings ▸
+    Resting pill. By default, left turns the flashlight on or off and right
+    starts a 5-minute timer. Other choices: 10-minute timer, stopwatch, camera,
+    play/pause music, Do Not Disturb, 25-minute Focus, screenshot, glance.
+  - **Pull down** on it and the notification shade opens, as if the island
+    weren't there.
+- The island hides when the phone is sideways (most full-screen
   videos and games). While it's hidden, the volume buttons show Samsung's own
   volume panel, and Kinetic's messages appear as short pop-ups at the bottom.
 
@@ -179,8 +188,23 @@ A black, iPhone-style pill around the front camera, above every app.
   island ▸ *Messages from all apps*).
 - **Kinetic's own live activities:** live stopwatch, Focus ring, Up next (15
   minutes before a calendar event), plane watch, tracked flights.
+- **Flight day:** a flight in your calendar (for example "Flight to Kraków (LO
+  4)" or "UA 1234 ORD → EWR") shows from 6 hours before. It counts down to
+  departure, with the boarding time and gate (if the event mentions a gate).
+  From 40 minutes before, it says **Boarding**. In the air it shows how far
+  along you are and when you land, worked out from the event's times, so it
+  works in airplane mode. With Wi-Fi on board, it adds the plane's real
+  altitude. After landing: "Welcome to …". Settings ▸ What shows in the island
+  ▸ **Flight day**.
 - **Flashlight** (see below).
-- **Pop-ups:** charging (with "Full at …"), earbuds connecting (with battery),
+- **Music bars:** the bars next to the album art move to the real beat. Switch
+  on Settings ▸ What shows in the island ▸ **Music bars follow the beat** and
+  allow the permission. Android files it under the microphone, but Kinetic only
+  reads what the phone is playing. Some apps protect their sound; then the bars
+  bounce on their own as before.
+- **Charging and earbuds:** a bigger card with a ring that fills up to the
+  battery level, the level, and "Full at …" or the earbuds' name.
+- **Pop-ups:**
   silent/vibrate/ring, low battery at 15% (tap for Battery Saver), rain starting
   soon, Focus on/off, and confetti when you finish something.
 - **Privacy dots:** orange when an app uses the mic, green for the camera, red

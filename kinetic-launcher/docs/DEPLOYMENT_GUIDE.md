@@ -826,3 +826,16 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   off, Kinetic shows one notification (or a message, if notifications are off)
   when you next open the home screen or restart. Tap it to switch the island
   back on.
+
+### Island upgrades (December)
+- **Smooth pulls:** pulling the island open or closed is smooth however fast
+  you go. Before, a quick pull made it blink out for a moment and slide back in
+  from the edge (its window shrank for a frame when you let go).
+- **Resting pill:** tap or hold for the glance view (weather, next event, phone
+  and earbud battery). Swipe left or right for a quick action you pick in
+  Settings ▸ Resting pill (flashlight and 5-minute timer by default). Pulling
+  down on it still opens the notification shade.
+- **Music bars follow the beat** (needs one permission, see the manual).
+- **Charging and earbuds** show a bigger card with a filling ring.
+- **Flight day:** flights in your calendar become a live activity (countdown,
+  boarding, gate, in-air progress that works in airplane mode).
