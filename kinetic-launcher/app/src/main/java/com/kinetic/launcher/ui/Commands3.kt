@@ -81,6 +81,11 @@ object Commands3 {
         data object Again : Cmd
         data object Undo : Cmd
         data class SetShortcut(val short: String, val command: String) : Cmd
+        /** "countdown to christmas": pinned in the island. [date] null = look it up (calendar, things remembered). */
+        data class PinCountdown(val label: String, val date: LocalDate?, val minute: Int? = null) : Cmd
+        data object ListCountdowns : Cmd
+        /** null = the newest one; "*" = all of them. */
+        data class RemoveCountdown(val query: String?) : Cmd
     }
 
     // ---- shortcuts & history --------------------------------------------------------------
@@ -204,6 +209,13 @@ object Commands3 {
             "play a game in the island", "island mini game" -> return Cmd.Tool("game")
             "island studio", "customise island", "customize island", "customise the island", "customize the island",
             "island style" -> return Cmd.Tool("islandstudio")
+            "countdowns", "my countdowns", "show countdowns", "list countdowns", "show my countdowns", "pinned countdowns" -> return Cmd.ListCountdowns
+            "remove countdown", "delete countdown", "unpin countdown", "remove the countdown", "remove my countdown" -> return Cmd.RemoveCountdown(null)
+            "clear countdowns", "remove all countdowns", "delete all countdowns", "clear all countdowns" -> return Cmd.RemoveCountdown("*")
+        }
+        r("""(?:remove|delete|unpin|clear|stop)\s+(?:the\s+|my\s+)?countdown\s+(?:to\s+|for\s+|until\s+)?(.+)""")?.let { return Cmd.RemoveCountdown(it.groupValues[1].trim()) }
+        r("""(?:pin\s+(?:a\s+)?|start\s+(?:a\s+)?|add\s+(?:a\s+)?)?countdown\s+(?:to|until|till|for)\s+(.+)""")?.let { m ->
+            com.kinetic.launcher.island.CountdownRules.parse(m.groupValues[1], LocalDate.now())?.let { return Cmd.PinCountdown(it.label, it.date, it.minute) }
         }
         r("""(?:reply|respond|answer|text back)\s+(.+)""")?.let { return Cmd.Reply(it.groupValues[1].trim()) }
         r("""(?:snooze|mute|silence|pause) (?:all )?notifications?(?: for)?\s+(.+)""")?.let { m ->
@@ -569,6 +581,9 @@ object Commands3 {
                 runCatching { u.second(ctx) }.isSuccess
             }
         }
+        is Cmd.PinCountdown -> CountdownCommands.pin(context, cmd.label, cmd.date, cmd.minute)
+        Cmd.ListCountdowns -> CountdownCommands.list(context)
+        is Cmd.RemoveCountdown -> CountdownCommands.remove(context, cmd.query)
         is Cmd.SetShortcut -> Ready("⌘", "“${cmd.short}” → ${cmd.command}", "Your shortcut", "Save", done = "Shortcut saved: ${cmd.short} → ${cmd.command}") { ctx ->
             setShortcut(ctx, cmd.short, cmd.command)
             true

@@ -202,6 +202,10 @@ class HelpActivity : ComponentActivity() {
                         ex("time in Tokyo", "The time somewhere else"),
                         ex("time zones: Chicago, London, Tokyo", "Several places at once"),
                         ex("days until christmas", "Days until something"),
+                        ex("countdown to christmas", "Pins a countdown in the island (up to 3)"),
+                        ex("countdown to my trip on march 3", "Any name and date; with no date it looks in your calendar"),
+                        ex("countdowns", "Your pinned countdowns"),
+                        ex("remove countdown christmas", "Unpins one"),
                     ),
                 ),
                 Group(
