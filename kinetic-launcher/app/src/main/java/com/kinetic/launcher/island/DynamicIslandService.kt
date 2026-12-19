@@ -115,6 +115,20 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
                 IslandBus.tell(this, "✕", "Couldn't take a secure screenshot. " + com.kinetic.launcher.vault.VaultStore.failReason(this))
             },
         )
+        val shot = secureShot
+        combos = VolumeCombos(
+            this,
+            listOfNotNull(
+                shot?.let { VolumeCombos.Combo(VolumeCombos.SECURE_SHOT, { it.active() }, hideSliderFirst = true) { it.capture() } },
+                VolumeCombos.Combo(VolumeCombos.QUIET_PHOTO, { com.kinetic.launcher.KineticSettings.current.comboPhoto }, hideSliderFirst = false) {
+                    QuickCapture.photo(this)
+                },
+                VolumeCombos.Combo(VolumeCombos.RECORD, { com.kinetic.launcher.KineticSettings.current.comboRecord }, hideSliderFirst = false) {
+                    QuickCapture.toggleRecording(this)
+                },
+            ),
+        )
+        flip = FlipGesture(this).also { it.start() }
         KineticSettings.init(this)
         com.kinetic.launcher.FocusModes.init(this)
         model = IslandModel(this, scope)
@@ -179,7 +193,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     /** Volume keys: watches for the secure screenshot gesture (Up, Up, Down, Down). */
     override fun onKeyEvent(event: KeyEvent): Boolean =
-        secureShot?.onKey(event)?.takeIf { it } ?: VolumeHud.onKey(this, event)
+        combos?.onKey(event)?.takeIf { it } ?: VolumeHud.onKey(this, event)
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -212,6 +226,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         if (instance === this) instance = null
         shake?.stop()
         standBy?.stop()
+        flip?.stop()
         clipWatch?.stop()
         removeIsland()
         if (::model.isInitialized) model.stop()
@@ -574,6 +589,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     private var shake: ShakeDetector? = null
     private var secureShot: SecureScreenshot? = null
+    private var combos: VolumeCombos? = null
+    private var flip: FlipGesture? = null
     private var standBy: com.kinetic.launcher.standby.StandByWatcher? = null
     private var clipWatch: ClipboardWatch? = null
     private var shelf: ShelfWindows? = null

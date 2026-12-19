@@ -195,6 +195,22 @@ A black, iPhone-style pill around the front camera, above every app.
   island ▸ *Messages from all apps*).
 - **Kinetic's own live activities:** live stopwatch, Focus ring, Up next (15
   minutes before a calendar event), plane watch, tracked flights.
+- **Quick capture** (Settings ▸ Gestures & capture):
+  - **Quiet photo:** press **Volume Up, Down, Up, Down** quickly. The back
+    camera takes a photo with no camera screen and no shutter sound, and it's
+    saved to an album named after the app (Kinetic or Pulse Bar) in Gallery.
+    Or write `quiet photo`.
+  - **Audio recording:** press **Volume Down, Down, Up, Up** quickly to start.
+    The island shows a red recording timer; tap **Stop**, press the combo
+    again or write `stop recording`. Recordings go to My Files ▸ Recordings.
+  - **Capture menu:** double-tap the resting pill for Record, Photo, Flashlight
+    and Timer.
+  - **Face down:** lay the phone face down to switch on Do Not Disturb (or
+    Vibrate, or pause music: your choice). Picking it up undoes it.
+  - These only work with the screen on. A see-through screen opens for a split
+    second when a capture starts (Android requires it), and Android always shows
+    its green (camera) or orange (microphone) dot. Please only record people
+    who know and agree.
 - **Flight day:** a flight in your calendar (for example "Flight to Kraków (LO
   4)" or "UA 1234 ORD → EWR") shows from 6 hours before. It counts down to
   departure, with the boarding time and gate (if the event mentions a gate).

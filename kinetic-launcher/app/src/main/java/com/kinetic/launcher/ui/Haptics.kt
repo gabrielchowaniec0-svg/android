@@ -25,4 +25,13 @@ object Haptics {
 
     /** Didn't work (wrong code, not allowed). */
     fun reject(v: View?) { if (on()) v?.performHapticFeedback(HapticFeedbackConstants.REJECT) }
+
+    /** A buzz without a view (from a service): one short click. */
+    fun buzz(context: android.content.Context) {
+        if (!on()) return
+        runCatching {
+            context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+                ?.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK))
+        }
+    }
 }

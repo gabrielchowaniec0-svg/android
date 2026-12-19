@@ -74,6 +74,14 @@ object KineticSettings {
         val islandVisualizer: Boolean = true,
         /** Flights in your calendar get a countdown, boarding time and in-air progress. */
         val islandFlightDay: Boolean = true,
+        /** Volume Up, Down, Up, Down: a quiet photo into a Gallery album. */
+        val comboPhoto: Boolean = true,
+        /** Volume Down, Down, Up, Up: start or stop an audio recording. */
+        val comboRecord: Boolean = true,
+        /** Double-tap the resting pill: Record, Photo, Flashlight, Timer. */
+        val captureMenu: Boolean = true,
+        /** Face down: "off", "dnd", "vibrate" or "pause" (undone when you pick it up). */
+        val flipAction: String = "dnd",
         /** One-time codes from texts and emails show in the island with a Copy button. */
         val islandCodes: Boolean = true,
         /** Copy a flight, address, link, phone number… and the island offers the right button. */
@@ -170,6 +178,10 @@ object KineticSettings {
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
+    const val COMBO_PHOTO = "combo_photo"
+    const val COMBO_RECORD = "combo_record"
+    const val CAPTURE_MENU = "capture_menu"
+    const val FLIP_ACTION = "flip_action"
     const val ISLAND_CODES = "island_codes"
     const val ISLAND_SMART_CLIPBOARD = "island_smart_clipboard"
     const val ISLAND_SHELF = "island_shelf"
@@ -261,6 +273,10 @@ object KineticSettings {
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
+        comboPhoto = p.getBoolean(COMBO_PHOTO, true),
+        comboRecord = p.getBoolean(COMBO_RECORD, true),
+        captureMenu = p.getBoolean(CAPTURE_MENU, true),
+        flipAction = p.getString(FLIP_ACTION, "dnd") ?: "dnd",
         islandCodes = p.getBoolean(ISLAND_CODES, true),
         islandSmartClipboard = p.getBoolean(ISLAND_SMART_CLIPBOARD, true),
         islandShelf = p.getBoolean(ISLAND_SHELF, true),

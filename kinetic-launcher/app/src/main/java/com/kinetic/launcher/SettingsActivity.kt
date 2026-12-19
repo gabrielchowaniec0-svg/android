@@ -455,6 +455,27 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
 
+            Section("Gestures & capture") {
+                SwitchRow(
+                    "Quiet photo",
+                    "Press Volume Up, Down, Up, Down quickly: a photo with the back camera, no camera screen or shutter sound, saved to the ${getString(R.string.app_name)} album in Gallery",
+                    s.comboPhoto, bool(KineticSettings.COMBO_PHOTO),
+                )
+                SwitchRow(
+                    "Audio recording",
+                    "Press Volume Down, Down, Up, Up quickly to start, and again (or tap Stop in the island) to stop. Saved to My Files ▸ Recordings",
+                    s.comboRecord, bool(KineticSettings.COMBO_RECORD),
+                )
+                SwitchRow("Capture menu", "Double-tap the resting pill: Record, Photo, Flashlight, Timer", s.captureMenu, bool(KineticSettings.CAPTURE_MENU))
+                ChoiceRow("Face down", com.kinetic.launcher.island.FlipGesture.CHOICES, s.flipAction) {
+                    KineticSettings.setString(this@SettingsActivity, KineticSettings.FLIP_ACTION, it)
+                }
+                Text(
+                    "Face down undoes itself when you pick the phone up. Android always shows its green (camera) or orange (microphone) dot while they're in use. Please only record people who know and agree.",
+                    color = Subtle, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
             Section("Status bar, home bar & buttons") {
                 SwitchRow("Kinetic status bar", "Kinetic's own time, battery and signal around the island. Hide Samsung's first: Good Lock → QuickStar", s.statusBar, bool(KineticSettings.STATUS_BAR))
                 if (s.statusBar) ChoiceRow(
