@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulse Bar's icon: a black tile with an orange-glowing island pill and a pulse line. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF0B0B0F" android:pathData="M18,8h72a10,10 0,0 1,10 10v72a10,10 0,0 1,-10 10h-72a10,10 0,0 1,-10 -10v-72a10,10 0,0 1,10 -10z" />
+    <path android:fillColor="#00000000" android:strokeColor="#66FF8A1F" android:strokeWidth="6"
+        android:pathData="M34,30h40a10,10 0,0 1,0 20h-40a10,10 0,0 1,0 -20z" />
+    <path android:fillColor="#FF000000" android:strokeColor="#FFFF8A1F" android:strokeWidth="2.5"
+        android:pathData="M34,30h40a10,10 0,0 1,0 20h-40a10,10 0,0 1,0 -20z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFF8A1F" android:strokeWidth="4.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M24,74h18l6,-10l8,20l7,-14l5,4h16" />
+</vector>

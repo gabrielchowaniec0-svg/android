@@ -25,8 +25,8 @@ jobs:
       - name: Tests (commands, status bar fitting)
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :wallpaper-engine:testDebugUnitTest --stacktrace
-      - name: Build (debug + release with R8)
+          ./gradlew :app:testKineticDebugUnitTest :wallpaper-engine:testDebugUnitTest --stacktrace
+      - name: Build Kinetic and Pulse Bar (debug + release with R8)
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+          ./gradlew :app:assembleKineticDebug :app:assembleKineticRelease :app:assemblePulsebarDebug :app:assemblePulsebarRelease --stacktrace
