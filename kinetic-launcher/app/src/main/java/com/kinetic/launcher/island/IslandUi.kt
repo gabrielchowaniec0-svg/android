@@ -742,7 +742,7 @@ fun DynamicIsland(
                             onDoubleTap = if (mode == IslandMode.Idle && settings.captureMenu) {
                                 {
                                     haptic()
-                                    model.showAlert(IslandAlert.CaptureMenu)
+                                    model.showCaptureMenu()
                                 }
                             } else null,
                             onPress = {
@@ -1088,7 +1088,8 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
             big = true,
         )
         is IslandAlert.Glance -> GlanceCard(alert)
-        is IslandAlert.CaptureMenu -> CaptureMenuCard(model)
+        // onAsk clears the card (there's no pending question for it to answer).
+        is IslandAlert.CaptureMenu -> CaptureMenuCard { onAsk(false) }
         is IslandAlert.Game -> IslandGame(topRoom = s)
         is IslandAlert.Lock -> CompactSplit(
             leading = { LockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
@@ -2592,7 +2593,7 @@ private fun MiniRing(level: Float, color: Color, label: String?, centre: (@Compo
 
 /** Double-tap the resting pill: Record (or Stop), Photo, Flashlight, Timer. */
 @Composable
-private fun CaptureMenuCard(model: IslandModel) {
+private fun CaptureMenuCard(close: () -> Unit) {
     val s = LocalPill.current
     val context = LocalContext.current
     val recording by QuickCapture.recording.collectAsState()
@@ -2614,7 +2615,7 @@ private fun CaptureMenuCard(model: IslandModel) {
         items.forEachIndexed { i, (label, color, run) ->
             Column(
                 Modifier.clip(RoundedCornerShape(16.dp)).clickable {
-                    model.dismissAlert()
+                    close()
                     run()
                 }.padding(horizontal = 6.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

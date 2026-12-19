@@ -570,6 +570,9 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
         _alert.value = null
     }
 
+    /** Double-tap the resting pill: the capture menu. */
+    fun showCaptureMenu() = showAlert(IslandAlert.CaptureMenu)
+
     fun answerAsk(primary: Boolean = true) {
         val a = if (primary) askAction else askSecondary
         askAction = null
