@@ -57,6 +57,9 @@ object Commands3 {
         data class RemoveShortcut(val short: String) : Cmd
         data object EndFocus : Cmd
         data object Unsnooze : Cmd
+        data object QuietPhoto : Cmd
+        /** true = start (or stop if one is running), false = stop. */
+        data class Recording(val start: Boolean) : Cmd
         data class LastPhoto(val who: String?) : Cmd
         data class PhotosFrom(val day: String) : Cmd
         data class Schedule(val day: LocalDate, val label: String) : Cmd
@@ -184,6 +187,9 @@ object Commands3 {
             "throw away note", "remove sticky", "delete sticky", "remove sticky note", "delete sticky note" -> return Cmd.RemoveNote(null)
             "clear notes", "clear all notes", "remove all notes", "delete all notes", "clear sticky notes", "remove all sticky notes",
             "clear my notes", "delete my notes" -> return Cmd.RemoveNote("*")
+            "quiet photo", "take a quiet photo", "silent photo", "take a silent photo", "photo quietly", "take a photo quietly" -> return Cmd.QuietPhoto
+            "start recording", "record audio quietly", "start audio recording", "quiet recording", "start a recording" -> return Cmd.Recording(true)
+            "stop recording", "stop the recording", "end recording", "stop audio recording" -> return Cmd.Recording(false)
             "end focus", "stop focus", "focus off", "cancel focus", "end focus session", "stop the focus", "turn off focus", "end session" -> return Cmd.EndFocus
             "unsnooze", "unsnooze notifications", "stop snooze", "end snooze", "notifications on", "notifications back on",
             "turn notifications back on", "unmute notifications", "unpause notifications" -> return Cmd.Unsnooze
@@ -444,6 +450,26 @@ object Commands3 {
                 tell(ctx, "☾", "No Focus is on")
             }
             true
+        }
+        Cmd.QuietPhoto -> Ready("📷", "Quiet photo", "Back camera, no shutter sound, saved to the ${com.kinetic.launcher.island.QuickCapture.album(context)} album", "Take", quiet = true) { ctx ->
+            com.kinetic.launcher.island.QuickCapture.photo(ctx)
+            true
+        }
+        is Cmd.Recording -> {
+            val on = com.kinetic.launcher.island.QuickCapture.recording.value != null
+            if (cmd.start && !on) {
+                Ready("🎙", "Start recording", "Audio, saved to Recordings when you stop", "Record", quiet = true) { ctx ->
+                    com.kinetic.launcher.island.QuickCapture.toggleRecording(ctx)
+                    true
+                }
+            } else if (on) {
+                Ready("■", "Stop recording", "Saves it to Recordings", "Stop", quiet = true) { ctx ->
+                    com.kinetic.launcher.island.QuickCapture.stopRecording(ctx)
+                    true
+                }
+            } else {
+                answer("🎙", "Nothing is recording", "Write \u201Cstart recording\u201D to start", "Nothing is recording")
+            }
         }
         Cmd.Unsnooze -> Ready("🔔", "Notifications back on", "Ends the snooze", "Turn on", quiet = true) { ctx ->
             val nm = ctx.getSystemService(NotificationManager::class.java)

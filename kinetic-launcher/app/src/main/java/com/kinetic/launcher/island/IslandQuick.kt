@@ -23,6 +23,8 @@ object IslandQuick {
         "dnd" to "Do Not Disturb on / off",
         "focus" to "25-minute Focus",
         "screenshot" to "Screenshot",
+        "photo" to "Quiet photo",
+        "record" to "Record audio",
         "glance" to "Glance",
         "game" to "Mini game",
     )
@@ -36,6 +38,8 @@ object IslandQuick {
         when (id) {
             "off" -> return false
             "glance" -> model.showGlance()
+            "photo" -> QuickCapture.photo(service)
+            "record" -> QuickCapture.toggleRecording(service)
             "game" -> model.startGame()
             "screenshot" -> {
                 // A moment for the finger to lift, so the island isn't caught mid-swipe.
@@ -75,7 +79,7 @@ object IslandQuick {
     }
 
     /** Runs a Kinetic command as if you'd written it, with the island's usual feedback. */
-    private fun command(service: AccessibilityService, text: String): Boolean {
+    fun command(service: android.content.Context, text: String): Boolean {
         val parsed = KineticCommands.parse(text) ?: return false
         val ready = KineticCommands.resolve(service, parsed) ?: return false
         if (com.kinetic.launcher.ui.IslandFlow.handle(service, text, ready)) return true

@@ -87,6 +87,9 @@ sealed interface IslandAlert {
     /** A Focus was switched on or off. */
     data class Focus(val name: String, val glyph: com.kinetic.launcher.FocusModes.Glyph, val color: Int, val on: Boolean) : IslandAlert
     /** Tap or hold the resting pill: weather, next event, phone and earbud battery at a glance. */
+    /** Double-tap the resting pill: quick capture and tools. */
+    data object CaptureMenu : IslandAlert
+
     data class Glance(
         val temp: String?,
         val sky: String?,
@@ -841,6 +844,7 @@ class IslandModel(private val context: Context, private val scope: CoroutineScop
                 when (alert) {
                     is IslandAlert.Charging -> 4000
                     is IslandAlert.Glance -> 6000
+                    is IslandAlert.CaptureMenu -> 6000
                     is IslandAlert.Lock -> if (alert.open) 1300 else 2500
                     is IslandAlert.Scan -> when {
                         alert.success -> 520

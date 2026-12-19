@@ -105,7 +105,7 @@ class SecureScreenshot(
     }
 
     /** Only when switched on, the Vault is ready, the screen is on and there's no call. */
-    private fun active(): Boolean =
+    fun active(): Boolean =
         KineticSettings.current.secureScreenshot &&
             VaultCrypto.canDrop(service) &&
             power.isInteractive &&

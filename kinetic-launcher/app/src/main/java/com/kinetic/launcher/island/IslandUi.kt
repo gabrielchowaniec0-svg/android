@@ -266,6 +266,7 @@ fun DynamicIsland(
             is IslandAlert.Charging -> minOf(fullW, 320.dp) to (pillH + 70.dp)
             is IslandAlert.Earbuds -> minOf(fullW, 320.dp) to (pillH + 70.dp)
             is IslandAlert.Glance -> fullW to (pillH + 96.dp)
+            is IslandAlert.CaptureMenu -> fullW to (pillH + 92.dp)
             // Cloud Hopper: room to fly below the camera.
             is IslandAlert.Game -> fullW to (pillH + IslandGameHeight)
             // A slider under the camera.
@@ -734,8 +735,16 @@ fun DynamicIsland(
                     .then(
                         if (islandEdge != Color.Transparent) Modifier.border(1.dp, islandEdge, RoundedCornerShape(IslandStyle.corner(r, h, settings))) else Modifier
                     )
-                    .pointerInput(mode) {
+                    .pointerInput(mode, settings.captureMenu) {
                         detectTapGestures(
+                            // Only the resting pill listens for double-taps (elsewhere a single
+                            // tap would have to wait to see if a second one comes).
+                            onDoubleTap = if (mode == IslandMode.Idle && settings.captureMenu) {
+                                {
+                                    haptic()
+                                    model.showAlert(IslandAlert.CaptureMenu)
+                                }
+                            } else null,
                             onPress = {
                                 // (Not while playing Cloud Hopper: holding there flies the plane.)
                                 if (mode != IslandMode.Idle && !(mode is IslandMode.Alert && mode.alert is IslandAlert.Game)) {
@@ -1079,6 +1088,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
             big = true,
         )
         is IslandAlert.Glance -> GlanceCard(alert)
+        is IslandAlert.CaptureMenu -> CaptureMenuCard(model)
         is IslandAlert.Game -> IslandGame(topRoom = s)
         is IslandAlert.Lock -> CompactSplit(
             leading = { LockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
@@ -2577,5 +2587,44 @@ private fun MiniRing(level: Float, color: Color, label: String?, centre: (@Compo
         }
         if (label != null) Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         centre?.invoke()
+    }
+}
+
+/** Double-tap the resting pill: Record (or Stop), Photo, Flashlight, Timer. */
+@Composable
+private fun CaptureMenuCard(model: IslandModel) {
+    val s = LocalPill.current
+    val context = LocalContext.current
+    val recording by QuickCapture.recording.collectAsState()
+    val torch by TorchLive.state.collectAsState()
+    val items = listOf(
+        Triple(if (recording != null) "Stop" else "Record", if (recording != null) Red else Color(0xFFFF453A)) { QuickCapture.toggleRecording(context) },
+        Triple("Photo", Color(0xFF0A84FF)) { QuickCapture.photo(context) },
+        Triple(if (torch?.on == true) "Light off" else "Light", Color(0xFFFFD60A)) {
+            if (torch != null) TorchLive.toggle() else IslandQuick.command(context, "flashlight on")
+        },
+        Triple("Timer", Orange) { IslandQuick.command(context, "timer 5 min") },
+    )
+    val glyphs = listOf(if (recording != null) "■" else "🎙", "📷", "🔦", "⏳")
+    Row(
+        Modifier.fillMaxSize().padding(top = s + 6.dp, start = 12.dp, end = 12.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEachIndexed { i, (label, color, run) ->
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).clickable {
+                    model.dismissAlert()
+                    run()
+                }.padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(48.dp).clip(CircleShape).background(color.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                    com.kinetic.launcher.ui.icons.BadgeText(glyphs[i], color = color, fontSize = 20.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
     }
 }

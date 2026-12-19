@@ -936,3 +936,11 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   Select Build Variant. GitHub releases carry both APKs, and each app's
   updater takes its own.
 - Kinetic's island stays off while Pulse Bar's island is switched on.
+
+### Quick capture and face down (Kinetic and Pulse Bar)
+- Volume Up, Down, Up, Down: quiet photo (Gallery album named after the app).
+- Volume Down, Down, Up, Up: start/stop an audio recording (Recordings folder).
+- Double-tap the resting pill: Record, Photo, Flashlight, Timer.
+- Face down: Do Not Disturb by default (or Vibrate / pause music), undone when
+  you pick the phone up. All in Settings ▸ Gestures & capture.
+- New commands: `quiet photo`, `start recording`, `stop recording`.
