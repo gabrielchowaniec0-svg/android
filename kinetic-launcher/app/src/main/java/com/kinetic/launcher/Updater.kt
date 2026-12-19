@@ -71,7 +71,9 @@ object Updater {
                 var size = 0L
                 if (assets != null) for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk")) {
+                    // Each release carries both apps; take this one's ("Kinetic-…" or "PulseBar-…").
+                    val prefix = if (BuildConfig.PULSE_BAR) "PulseBar-" else "Kinetic-"
+                    if (a.optString("name").startsWith(prefix) && a.optString("name").endsWith(".apk")) {
                         url = a.optString("browser_download_url")
                         size = a.optLong("size")
                         break

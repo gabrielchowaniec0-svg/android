@@ -927,3 +927,12 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - It popped up for every YouTube Short or TikTok reel, so it's now in a new
   **Developer options** section at the bottom of Settings, and off unless you
   switch it on there.
+
+### Pulse Bar: the island as its own app
+- The same code now builds two apps: **Kinetic** (the launcher) and **Pulse
+  Bar** (the island on its own, for any home screen). Pulse Bar has no Vault,
+  home screen or wallpaper. See docs/PULSE_BAR.md.
+- Android Studio: pick `kineticRelease` or `pulsebarRelease` under Build ▸
+  Select Build Variant. GitHub releases carry both APKs, and each app's
+  updater takes its own.
+- Kinetic's island stays off while Pulse Bar's island is switched on.

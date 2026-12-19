@@ -20,6 +20,13 @@ android {
 
     targetProjectPath = ":app"
 
+    // Same two apps as :app (Kinetic and Pulse Bar).
+    flavorDimensions += "product"
+    productFlavors {
+        create("kinetic") { dimension = "product" }
+        create("pulsebar") { dimension = "product" }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

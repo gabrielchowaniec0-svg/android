@@ -97,8 +97,10 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         com.kinetic.wallpaper.DiagLog.i("island", "connected")
         instance = this
         shake = ShakeDetector(this).also { it.start() }
-        standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
-        secureShot = SecureScreenshot(
+        // StandBy is part of Kinetic's home screen, not Pulse Bar.
+        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR) standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
+        // Pulse Bar has no Vault, so no secure screenshot gesture.
+        secureShot = if (com.kinetic.launcher.BuildConfig.PULSE_BAR) null else SecureScreenshot(
             this, scope,
             onSaved = {
                 com.kinetic.launcher.ui.Haptics.confirm(view)
@@ -153,6 +155,12 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     }
 
     override fun onInterrupt() = Unit
+
+    /** Is Pulse Bar's island switched on in Accessibility? */
+    private fun pulseBarOn(): Boolean = runCatching {
+        android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.split(':')?.any { it.startsWith("com.pulsebar.app/") } == true
+    }.getOrDefault(false)
 
     /**
      * Tapped away from the island: fold whatever is open (a live activity, the flashlight,
@@ -231,6 +239,12 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     private fun addIsland() {
         if (view != null) return
+        // Kinetic steps aside when Pulse Bar (the island on its own) is switched on, so
+        // there's never two islands on screen.
+        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR && pulseBarOn()) {
+            com.kinetic.wallpaper.DiagLog.i("island", "Pulse Bar is on: Kinetic's island stays off")
+            return
+        }
         val wm = getSystemService(WindowManager::class.java)
         windowManager = wm
         measureHole()

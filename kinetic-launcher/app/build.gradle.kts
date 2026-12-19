@@ -24,7 +24,6 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.kinetic.launcher"
         minSdk = 33          // AGSL / RuntimeShader require Android 13 (API 33)
         targetSdk = 35
         versionCode = 1000 + commitCount
@@ -58,7 +57,28 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // Two apps from the same code:
+    //  - kinetic:  the full launcher (home screen, Vault, wallpaper, island…).
+    //  - pulsebar: "Pulse Bar", the island on its own, for any home screen. No Vault,
+    //              home screen or wallpaper (see src/pulsebar/AndroidManifest.xml).
+    flavorDimensions += "product"
+    productFlavors {
+        create("kinetic") {
+            dimension = "product"
+            applicationId = "com.kinetic.launcher"
+            buildConfigField("boolean", "PULSE_BAR", "false")
+        }
+        create("pulsebar") {
+            dimension = "product"
+            applicationId = "com.pulsebar.app"
+            buildConfigField("boolean", "PULSE_BAR", "true")
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

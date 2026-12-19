@@ -51,7 +51,7 @@ jobs:
           KINETIC_KEY_PASSWORD: ${{ secrets.KINETIC_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --stacktrace
+          ./gradlew :app:assembleKineticRelease :app:assemblePulsebarRelease --stacktrace
 
       - name: Publish GitHub Release
         if: steps.key.outputs.ok == 'true'
@@ -60,7 +60,7 @@ jobs:
         run: |
           CODE=$(( 1000 + $(git rev-list --count HEAD) ))
           TAG="kinetic-$CODE"
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          cp "$APK" "Kinetic-$CODE.apk"
+          cp "$(ls app/build/outputs/apk/kinetic/release/*.apk | head -n 1)" "Kinetic-$CODE.apk"
+          cp "$(ls app/build/outputs/apk/pulsebar/release/*.apk | head -n 1)" "PulseBar-$CODE.apk"
           NOTES=$(git log -1 --pretty=format:'%s%n%n%b' | sed '/^Co-Authored-By/d;/^Claude-Session/d')
-          gh release create "$TAG" "Kinetic-$CODE.apk" --title "Kinetic build $CODE" --notes "$NOTES" --latest
+          gh release create "$TAG" "Kinetic-$CODE.apk" "PulseBar-$CODE.apk" --title "Kinetic build $CODE" --notes "$NOTES" --latest

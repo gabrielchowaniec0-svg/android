@@ -2444,7 +2444,8 @@ private fun ScreenshotContent(alert: IslandAlert.Screenshot) {
             Text("Tap the picture to open it", color = Grey, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Edit" to { ScreenshotPreview.edit() }, "Share" to { ScreenshotPreview.share() }, "Vault" to { ScreenshotPreview.toVault() })
+                listOf("Edit" to { ScreenshotPreview.edit() }, "Share" to { ScreenshotPreview.share() }) +
+                    (if (com.kinetic.launcher.BuildConfig.PULSE_BAR) emptyList() else listOf("Vault" to { ScreenshotPreview.toVault() }))
                     .forEachIndexed { i, (label, action) ->
                         Text(
                             label, color = if (i == 0) Color.Black else Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,

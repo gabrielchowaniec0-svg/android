@@ -284,7 +284,7 @@ class SettingsActivity : ComponentActivity() {
                     fontSize = 30.sp,
                     modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(horizontal = 12.dp),
                 )
-                Text("Kinetic settings", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (PB) "Pulse Bar" else "Kinetic settings", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(12.dp))
             // Search: only matching settings (and their sections) stay on screen.
@@ -302,7 +302,7 @@ class SettingsActivity : ComponentActivity() {
 
             // ---- permissions -----------------------------------------------------------
             Section("Setup") {
-                LinkRow(
+                if (!PB) LinkRow(
                     "Default Home app",
                     if (isHome) "Kinetic is your Home app" else "Needed for app shortcuts and the home button",
                     on = isHome,
@@ -320,7 +320,7 @@ class SettingsActivity : ComponentActivity() {
                 ) { com.kinetic.launcher.ui.KineticCommands.openUsageAccess(this@SettingsActivity) }
                 LinkRow(
                     "Dynamic Island",
-                    if (islandOn) "On" else "Off — turn on \"Kinetic Dynamic Island\" in Accessibility",
+                    if (islandOn) "On" else "Off — turn on \"${getString(R.string.island_label)}\" in Accessibility",
                     on = islandOn,
                 ) { DynamicIslandService.openSettings(this@SettingsActivity) }
             }
@@ -329,7 +329,7 @@ class SettingsActivity : ComponentActivity() {
             Section("Updates") { UpdatesSection() }
 
             // ---- focus & wallpaper ------------------------------------------------------------
-            Section("Personalise") {
+            if (!PB) Section("Personalise") {
                 val focus by FocusModes.active.collectAsState()
                 LinkRow("Focus", focus?.let { "${it.name} is on" } ?: "Sleep, School, Gaming… silence and calm things down", on = focus != null) {
                     FocusActivity.open(this@SettingsActivity)
@@ -340,7 +340,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- privacy ------------------------------------------------------------------
-            Section("Privacy") {
+            if (!PB) Section("Privacy") {
                 val hasCode = com.kinetic.launcher.vault.VaultCrypto.isSetUp(this@SettingsActivity)
                 LinkRow("Vault", "Encrypted photos & videos, opened with your Kinetic code", on = hasCode) {
                     com.kinetic.launcher.vault.VaultActivity.open(this@SettingsActivity)
@@ -473,7 +473,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- home ---------------------------------------------------------------------
-            Section("Home screen") {
+            if (!PB) Section("Home screen") {
                 SwitchRow("Notification rings", "A spinning ring around apps with notifications", s.notificationRings, bool(KineticSettings.RINGS))
                 SwitchRow("StandBy", "Charging and turned sideways: a big clock, photos or calendar (red at night)", s.standBy, bool(KineticSettings.STANDBY))
                 SwitchRow("Number badges", "A red count on apps with unread notifications", s.badges, bool(KineticSettings.BADGES))
@@ -495,7 +495,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- looks & gestures ----------------------------------------------------------
-            Section("Icons & pages") {
+            if (!PB) Section("Icons & pages") {
                 ChoiceRow(
                     "Icon style",
                     listOf("default" to "Normal", "tinted" to "Tinted", "glass" to "Glass", "mono" to "Mono"),
@@ -507,7 +507,7 @@ class SettingsActivity : ComponentActivity() {
                     s.pageTransition,
                 ) { KineticSettings.setString(this@SettingsActivity, KineticSettings.PAGE_TRANSITION, it) }
             }
-            Section("Gestures") {
+            if (!PB) Section("Gestures") {
                 SwitchRow("Double-tap to lock", "Double-tap empty wallpaper to turn the screen off (needs the Dynamic Island switch)", s.doubleTapLock, bool(KineticSettings.DOUBLE_TAP_LOCK))
                 SwitchRow("Multi-finger shortcuts", "Two fingers down: Focus · three-finger tap: search & Commands", s.multiFinger, bool(KineticSettings.MULTI_FINGER))
                 ChoiceRow(
@@ -528,7 +528,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- wallpaper ----------------------------------------------------------------
-            Section("Wallpaper reactions") {
+            if (!PB) Section("Wallpaper reactions") {
                 SwitchRow("Music glow", "Ribbons pick up the album's colours while music plays", s.wpMusicGlow, bool(WallpaperSignals.KEY_MUSIC_GLOW))
                 SwitchRow("Unlock ripple", "A wave spreads from the middle when you unlock", s.wpUnlockRipple, bool(WallpaperSignals.KEY_UNLOCK_RIPPLE))
                 SwitchRow("App ripples", "Opening an app ripples out from its icon", s.wpAppRipples, bool(WallpaperSignals.KEY_APP_RIPPLES))
@@ -539,7 +539,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- living wallpaper ---------------------------------------------------------
-            Section("Living wallpaper") {
+            if (!PB) Section("Living wallpaper") {
                 SwitchRow(
                     "Rain when it's raining",
                     if (LivingWallpaper.hasLocation(this@SettingsActivity)) "Streaks fall and colours cool when it rains where you are"
@@ -566,7 +566,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- S Pen ---------------------------------------------------------------------
-            Section("S Pen") {
+            if (!PB) Section("S Pen") {
                 SwitchRow("Write on the home screen", "Write \"mom\", \"timer 10 min\" or an app's name anywhere with the S Pen", s.penInk, bool(KineticSettings.PEN_INK))
                 LinkRow("Shapes", "Draw a heart, circle, check, star or triangle to run a command", on = false) { editShapes() }
                 LinkRow("All commands", "Everything you can write, with Try buttons", on = false) { startActivity(Intent(this@SettingsActivity, com.kinetic.launcher.ui.HelpActivity::class.java)) }
@@ -843,3 +843,6 @@ private fun LinkRow(title: String, subtitle: String, on: Boolean, onClick: () ->
         com.kinetic.launcher.ui.icons.KIcon(com.kinetic.launcher.ui.icons.KineticIcons.ChevronRight, Subtle, 18.dp)
     }
 }
+
+/** This is Pulse Bar (the island on its own): Kinetic's home screen, Vault and wallpaper settings stay hidden. */
+private val PB = BuildConfig.PULSE_BAR
