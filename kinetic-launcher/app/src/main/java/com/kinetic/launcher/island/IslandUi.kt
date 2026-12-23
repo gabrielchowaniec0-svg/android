@@ -2,6 +2,10 @@ package com.kinetic.launcher.island
 
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
+import kotlinx.coroutines.Job
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -56,7 +60,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.CoroutineStart
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -125,6 +128,14 @@ private val ExpandedNavH = 112.dp
 private val PeekH = 86.dp
 private val ReplyH = 138.dp
 private val ExpandedRadius = 44.dp
+
+/** Taller than any island shape: the fixed stage its content is laid out on. */
+private val StageH = 480.dp
+
+/** The same kind of shape (an alert whose text or level changed is still the same one). */
+private fun sameKind(a: IslandMode?, b: IslandMode?): Boolean =
+    a != null && b != null && a::class == b::class &&
+        (a as? IslandMode.Alert)?.alert?.let { it::class } == (b as? IslandMode.Alert)?.alert?.let { it::class }
 private val BubbleGap = 6.dp
 
 private val IslandBlack = Color(0xFF000000)
@@ -309,9 +320,10 @@ fun DynamicIsland(
         IslandMode.Peek -> fullW to (if (replying) ReplyH else PeekH + 52.dp) + cameraRoom
         IslandMode.PeekCompact -> minOf(fullW, maxOf(CompactW, ((p?.summary?.length ?: 10) * 14).dp + pillH + 70.dp)) to pillH
     }
-    fun radiusFor(height: Dp) = if (height <= pillH) height / 2 else ExpandedRadius
     val (targetW, targetH) = sizeOf(mode)
-    val targetR = if (mode is IslandMode.Alert && mode.alert is IslandAlert.Scan) 24.dp else radiusFor(targetH)
+    // The roundest the corners may get. (They're never rounder than half the height, so a
+    // closing island stays rounded all the way down instead of turning boxy.)
+    val targetR = if (mode is IslandMode.Alert && mode.alert is IslandAlert.Scan) 24.dp else ExpandedRadius
 
     // The shape the island turns into when you pull it down (or push it back up).
     val expandsTo: IslandMode? = when (mode) {
@@ -352,29 +364,51 @@ fun DynamicIsland(
     val w = wA.value
     val h = hA.value
     val r = rA.value
-    /** 0..1: how far a pull has morphed the island towards [morphTo]. */
-    val morph = remember { Animatable(0f) }
-    var morphTo by remember { mutableStateOf<IslandMode?>(null) }
+    // ---- the pull (see PullMorph) ---------------------------------------------------
     var dragging by remember { mutableStateOf(false) }
     var settleTick by remember { mutableIntStateOf(0) }
-    /** The shape a pull started from: only its content dims as you pull. */
+    /** The shape a pull started from and the one it turns into, until it has settled. */
     var pullFrom by remember { mutableStateOf<IslandMode?>(null) }
-    /** After a pull that opened or closed the island, the shape it reached stays drawn
-     *  while the real content fades in over it, so there's no gap however fast you pull. */
-    var ghostMode by remember { mutableStateOf<IslandMode?>(null) }
-    val ghostAlpha = remember { Animatable(0f) }
-    /** The next change of shape came from a pull: crossfade straight away, no blur or zoom. */
-    var afterPull by remember { mutableStateOf(false) }
-    LaunchedEffect(targetW, targetH, targetR, settleTick, dragging) {
+    var pullTo by remember { mutableStateOf<IslandMode?>(null) }
+    /** Let go, and on its way to this shape, before the island itself has caught up. */
+    var heading by remember { mutableStateOf<IslandMode?>(null) }
+    val finger = remember { floatArrayOf(0f) }
+    val follower = remember { PullMorph.Follower() }
+    /** Speed to carry on with after letting go (dp per second: width, height). */
+    val carry = remember { floatArrayOf(0f, 0f) }
+    val goalW = heading?.let { sizeOf(it).first } ?: targetW
+    val goalH = heading?.let { sizeOf(it).second } ?: targetH
+
+    // While pulling: every frame, the outline moves smoothly towards the finger.
+    LaunchedEffect(dragging) {
+        if (!dragging) return@LaunchedEffect
+        val from = sizeOf(pullFrom ?: return@LaunchedEffect)
+        val to = sizeOf(pullTo ?: return@LaunchedEffect)
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = if (last == 0L) 1f / 120f else ((now - last) / 1e9f).coerceIn(0.001f, 0.04f)
+            last = now
+            follower.step(finger[0], dt)
+            wA.snapTo(lerp(from.first, to.first, follower.x))
+            hA.snapTo(lerp(from.second, to.second, follower.x))
+        }
+    }
+    LaunchedEffect(goalW, goalH, targetR, settleTick, dragging) {
         if (dragging) return@LaunchedEffect
         // iOS-like: growing is a little bouncy (and the height trails the width a touch, so
         // it pours open); shrinking is quicker and settles without wobbling.
-        val growing = targetH > hA.value + 1.dp || targetW > wA.value + 1.dp
+        val growing = goalH > hA.value + 1.dp || goalW > wA.value + 1.dp
         // The springs come from Island Studio's animation style ("Bouncy" is these original ones).
         val wSpec = IslandStyle.spring<Dp>(settings, growing, height = false)
         val hSpec = IslandStyle.spring<Dp>(settings, growing, height = true)
-        launch { wA.animateTo(targetW, wSpec) }
-        launch { hA.animateTo(targetH, hSpec) }
+        // After a pull they carry on at the speed it was going, so letting go is seamless.
+        val vw = if (carry[0] != 0f) carry[0].dp else wA.velocity
+        val vh = if (carry[1] != 0f) carry[1].dp else hA.velocity
+        carry[0] = 0f
+        carry[1] = 0f
+        launch { wA.animateTo(goalW, wSpec, initialVelocity = vw) }
+        launch { hA.animateTo(goalH, hSpec, initialVelocity = vh) }
         launch { rA.animateTo(targetR, hSpec) }
     }
     IslandSounds(open = targetH > pillH + 1.dp)
@@ -394,23 +428,15 @@ fun DynamicIsland(
     val bubbleRoom = if (showBubble) (BubbleGap + pillH) * 2 else 0.dp
     var windowW by remember { mutableStateOf(targetW) }
     var windowH by remember { mutableStateOf(targetH) }
-    // While pulling, the window is already as big as the expanded shape. That extra room
-    // is kept after you let go until the island has settled: dropping it straight away
-    // used to shrink the window for a frame, so the island blinked out and slid back in.
-    var roomW by remember { mutableStateOf(0.dp) }
-    var roomH by remember { mutableStateOf(0.dp) }
+    // While pulling, the window is already as big as the shape it may open into, and it
+    // stays that big until everything has settled: resizing it part-way costs a frame.
     LaunchedEffect(targetW, targetH, dragging, bubbleRoom) {
-        if (dragging) {
-            roomW = maxOf(roomW, (fullW - windowW).coerceAtLeast(0.dp))
-            roomH = maxOf(roomH, (sizeOf(expandsTo ?: mode).second - windowH).coerceAtLeast(0.dp))
-        }
-        windowW = maxOf(windowW, targetW + bubbleRoom)
-        windowH = maxOf(windowH, targetH)
-        onWindowSize(windowW + 8.dp + roomW, top + windowH + 8.dp + roomH)
+        val opened = if (dragging) sizeOf(expandsTo ?: mode) else (targetW to targetH)
+        windowW = maxOf(windowW, targetW + bubbleRoom, opened.first)
+        windowH = maxOf(windowH, targetH, opened.second)
+        onWindowSize(windowW + 8.dp, top + windowH + 8.dp)
         if (dragging) return@LaunchedEffect
         delay(700)
-        roomW = 0.dp
-        roomH = 0.dp
         windowW = targetW + bubbleRoom
         windowH = targetH
         onWindowSize(windowW + 8.dp, top + windowH + 8.dp)
@@ -501,20 +527,6 @@ fun DynamicIsland(
         (mode == IslandMode.CallExpanded && c?.incoming == false)
     val haptic = { if (settings.haptics) onHaptic() }
 
-    /** Moves the island part-way between [from] and [to] (p = 0..1), straight from the finger. */
-    fun morphStep(from: IslandMode, to: IslandMode, p: Float) {
-        val (fw, fh) = sizeOf(from)
-        val (tw, th) = sizeOf(to)
-        val cw = lerp(fw, tw, p)
-        val ch = lerp(fh, th, p)
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            wA.snapTo(cw)
-            hA.snapTo(ch)
-            rA.snapTo(minOf(ch / 2, ExpandedRadius))
-            morph.snapTo(p)
-        }
-    }
-
     fun open(which: Activity?) {
         when (which) {
             Activity.Call -> model.openCall()
@@ -538,28 +550,49 @@ fun DynamicIsland(
     val pull by model.pull.collectAsState()
     val pullDist = with(density) { 110.dp.toPx() }
     val flick = with(density) { 300.dp.toPx() }
+    val settleJob = remember { arrayOfNulls<Job>(1) }
+    /** The island changed by itself mid-pull (a call…): ignore the rest of that pull. */
+    val dropped = remember { booleanArrayOf(false) }
+
+    /** Once everything has settled, forget the pull. */
+    fun settle() {
+        settleJob[0]?.cancel()
+        settleJob[0] = scope.launch {
+            delay(300)
+            heading = null // the island had other plans: go to its real size
+            delay(400)
+            pullFrom = null
+            pullTo = null
+        }
+    }
     LaunchedEffect(pull) {
         val ps = pull ?: return@LaunchedEffect
         if (!ps.done) {
-            if (!dragging && morphTo == null) {
+            if (dropped[0]) return@LaunchedEffect
+            if (!dragging) {
                 model.touched()
                 model.touchPeek()
-                morphTo = if (ps.dy > 0) expandsTo else collapsesTo
-                dragging = morphTo != null
-                if (dragging) {
-                    pullFrom = mode
-                    ghostMode = null
-                    afterPull = false
-                }
+                val to = (if (ps.dy > 0) expandsTo else collapsesTo) ?: return@LaunchedEffect
+                settleJob[0]?.cancel()
+                heading = null
+                // Start from wherever the outline is (it may still be moving from the last pull).
+                val a = sizeOf(mode)
+                val b = sizeOf(to)
+                follower.x = PullMorph.progress(a.first.value, a.second.value, b.first.value, b.second.value, w.value, h.value)
+                follower.v = 0f
+                pullFrom = mode
+                pullTo = to
+                dragging = true
             }
-            val to = morphTo ?: return@LaunchedEffect
-            val p = if (to == expandsTo) ps.dy / pullDist else -ps.dy / pullDist
-            morphStep(mode, to, p.coerceIn(0f, 1f))
+            // Up or down is decided by where this pull is going, not where it is now.
+            val down = sizeOf(pullTo ?: return@LaunchedEffect).second > sizeOf(pullFrom ?: return@LaunchedEffect).second
+            finger[0] = ((if (down) ps.dy else -ps.dy) / pullDist).coerceIn(0f, 1f)
         } else {
             val small = with(density) { 4.dp.toPx() }
             // A pull the system cut short still knows which way it was going.
-            val to = morphTo ?: if (ps.cancelled) (if (ps.dy > 0) expandsTo else collapsesTo) else null
-            val p = morph.value
+            val to = (if (dragging) pullTo else null) ?: if (ps.cancelled && !dropped[0]) (if (ps.dy > 0) expandsTo else collapsesTo) else null
+            dropped[0] = false
+            val p = if (dragging) finger[0] else 0f
             val vy = ps.vy
             val opening = to != null && to == expandsTo
             val commit = to != null && (
@@ -572,66 +605,76 @@ fun DynamicIsland(
             ) {
                 model.dismissPeek()
             }
-            if (commit && to != null) {
-                // Keep showing what the pull revealed and fade the real content in over it.
-                ghostMode = to
-                scope.launch(start = CoroutineStart.UNDISPATCHED) { ghostAlpha.snapTo(((p - 0.35f) / 0.5f).coerceIn(0f, 1f)) }
-                afterPull = true
-                haptic()
-                when {
-                    opening -> model.expand()
-                    mode is IslandMode.Alert -> model.dismissAlert()
-                    else -> model.collapse()
+            if (to != null) {
+                if (dragging) {
+                    val a = sizeOf(pullFrom ?: mode)
+                    val b = sizeOf(to)
+                    carry[0] = follower.v * (b.first - a.first).value
+                    carry[1] = follower.v * (b.second - a.second).value
+                } else {
+                    pullFrom = mode
+                    pullTo = to
                 }
+                if (commit) {
+                    // Head there now; the island's own state follows a moment later.
+                    heading = to
+                    haptic()
+                    when {
+                        opening -> model.expand()
+                        mode is IslandMode.Alert -> model.dismissAlert()
+                        else -> model.collapse()
+                    }
+                }
+                settle()
             }
             // Always let go of the pull, so the island can never get stuck half-way.
-            morphTo = null
             dragging = false
             settleTick++
-            // The fades run on their own scope: clearing the pull restarts this effect,
-            // which used to cut the fade short and leave the island's content invisible.
-            if (commit && to != null) {
-                scope.launch {
-                    ghostAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
-                    ghostMode = null
-                    delay(120)
-                    // The old content has faded out by now; reset for the next pull.
-                    morph.snapTo(0f)
-                    pullFrom = null
-                    afterPull = false
-                }
-            } else {
-                scope.launch {
-                    morph.animateTo(0f, tween(180, easing = FastOutSlowInEasing))
-                    pullFrom = null
-                }
-            }
             model.clearPull()
         }
     }
-    // If the island changes shape on its own mid-pull (a call, a notification…), drop the pull.
     LaunchedEffect(mode) {
-        if (dragging && model.pull.value == null) {
-            morphTo = null
+        heading = null
+        // The island changed shape on its own mid-pull (a call, a notification…): drop the pull.
+        if (dragging && !sameKind(mode, pullFrom)) {
+            dropped[0] = model.pull.value != null
             dragging = false
             settleTick++
-            morph.snapTo(0f)
             pullFrom = null
+            pullTo = null
         }
     }
-    // Safety net: whenever nothing is being pulled, the content is always fully visible
-    // and the island always settles to its real size.
+    // Safety net: whenever nothing is being pulled, the content is fully visible and the
+    // island is at its real size.
     LaunchedEffect(dragging, mode, pull) {
         if (!dragging && pull == null) {
-            kotlinx.coroutines.delay(400)
+            delay(900)
             if (!dragging && model.pull.value == null) {
-                if (morph.value != 0f) morph.snapTo(0f)
-                if (morphTo != null) morphTo = null
-                if (ghostMode != null) ghostMode = null
                 pullFrom = null
-                afterPull = false
-                settleTick++
+                pullTo = null
+                heading = null
+                if (!hA.isRunning && !wA.isRunning && (hA.value != targetH || wA.value != targetW)) settleTick++
             }
+        }
+    }
+
+    // How far the outline has really got, and what each shape's content does with that.
+    // Read while drawing, so it's in step with the outline on every single frame.
+    val pullEnds = pullFrom?.let { f ->
+        val to = if (sameKind(mode, f)) pullTo?.let { sizeOf(it) } else (targetW to targetH)
+        to?.let { sizeOf(f) to it }
+    }
+    fun GraphicsLayerScope.pullLook(shape: IslandMode) {
+        val (from, to) = pullEnds ?: return
+        val p = PullMorph.progress(from.first.value, from.second.value, to.first.value, to.second.value, wA.value.value, hA.value.value)
+        if (sameKind(shape, pullFrom)) {
+            alpha = PullMorph.leaving(p)
+        } else {
+            val a = PullMorph.arriving(p)
+            alpha = a
+            scaleX = 0.95f + 0.05f * a
+            scaleY = scaleX
+            transformOrigin = TransformOrigin(0.5f, 0f)
         }
     }
 
@@ -812,14 +855,15 @@ fun DynamicIsland(
                             initialState.mode !is IslandMode.Alert && targetState.mode !is IslandMode.Alert &&
                             initialState.mode != IslandMode.Idle && targetState.mode != IslandMode.Idle
                         val top = TransformOrigin(0.5f, 0f)
-                        if (afterPull) {
-                            // The pull already did the opening: just crossfade, starting now.
-                            fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(140))
+                        if (pullFrom != null && sameKind(initialState.mode, pullFrom)) {
+                            // A pull: pullLook does all the fading. The old content only has to stay
+                            // around (a fade to "still visible") until it has faded out there.
+                            EnterTransition.None togetherWith fadeOut(tween(360), targetAlpha = 0.999f)
                         } else if (sideways) {
                             // Swiping between live things: the new one slides in from the side you swiped.
                             val dir = model.lastStackDir
-                            (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { w -> dir * w / 3 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
-                                (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { w -> -dir * w / 3 } + fadeOut(tween(140)))
+                            (slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { w -> dir * w / 5 } + fadeIn(tween(220, delayMillis = 60))) togetherWith
+                                (slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { w -> -dir * w / 5 } + fadeOut(tween(140)))
                         } else {
                             // Opening and closing: each shape's content is already laid out at its
                             // final size, so the growing (or shrinking) outline simply reveals it.
@@ -831,9 +875,16 @@ fun DynamicIsland(
                         }
                     },
                     label = "island",
+                    // A stage that never changes size. AnimatedContent otherwise animates its own
+                    // size behind the outline's, and while it's too big for the outline its content
+                    // is pushed up out of the top and slides back down.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                        .requiredSize(fullW, StageH),
                 ) { frame ->
                     // A light blur while content comes and goes (like iOS), crisp once it's settled.
-                    val noBlur = afterPull
+                    val noBlur = pullFrom != null
                     val blur by transition.animateFloat(transitionSpec = { tween(240, easing = FastOutSlowInEasing) }, label = "blur") {
                         if (it == androidx.compose.animation.EnterExitState.Visible || noBlur) 0f else 4f
                     }
@@ -847,8 +898,7 @@ fun DynamicIsland(
                             .wrapContentSize(Alignment.TopCenter, unbounded = true)
                             .requiredSize(fw, fh)
                             .graphicsLayer {
-                            // Only the shape you're pulling away from dims; what it opens into stays clear.
-                            alpha = if (frame.mode == pullFrom) (1f - morph.value * 2.2f).coerceIn(0f, 1f) else 1f
+                            pullLook(frame.mode)
                             if (blur > 0.3f) renderEffect = androidx.compose.ui.graphics.BlurEffect(blur.dp.toPx(), blur.dp.toPx(), androidx.compose.ui.graphics.TileMode.Decal)
                         },
                     ) {
@@ -856,8 +906,8 @@ fun DynamicIsland(
                     }
                 }
                 // While pulling, the shape it's turning into fades in, revealed by the growing outline.
-                val pulling = morphTo
-                val preview = pulling ?: ghostMode
+                // (Once the island has switched to it, it's drawn above instead, looking identical.)
+                val preview = pullTo?.takeIf { sameKind(mode, pullFrom) }
                 if (preview != null) {
                     val (pw, ph) = sizeOf(preview)
                     Box(
@@ -865,9 +915,7 @@ fun DynamicIsland(
                             .fillMaxSize()
                             .wrapContentSize(Alignment.TopCenter, unbounded = true)
                             .requiredSize(pw, ph)
-                            .graphicsLayer {
-                                alpha = if (pulling != null) ((morph.value - 0.35f) / 0.5f).coerceIn(0f, 1f) else ghostAlpha.value
-                            }
+                            .graphicsLayer { pullLook(preview) }
                     ) {
                         IslandContent(preview, media, c, t, n, p, replying, model, cameraRoom, liveShown)
                     }
