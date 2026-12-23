@@ -9,6 +9,11 @@ import android.net.Uri
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import com.kinetic.launcher.KineticSettings
+import com.kinetic.launcher.flights.Flight
+import com.kinetic.launcher.flights.FlightRules
+import com.kinetic.launcher.flights.FlightStore
+import com.kinetic.launcher.flights.FlightWidget
+import com.kinetic.launcher.flights.PassActivity
 import com.kinetic.launcher.planes.PlaneData
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -77,23 +82,78 @@ object FlightDay {
 
     suspend fun loop(app: Context) {
         while (true) {
-            if (KineticSettings.current.islandFlightDay &&
-                ContextCompat.checkSelfPermission(app, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
-            ) {
+            if (KineticSettings.current.islandFlightDay) {
                 runCatching { check(app) }
             } else {
                 LiveHub.remove("flightday")
             }
+            tidyWidget(app)
             delay(30_000)
         }
     }
 
-    private data class Found(val id: Long, val flight: FlightDayRules.Flight, val dep: Long, val arr: Long?)
+    private data class Found(
+        val id: Long, val flight: FlightDayRules.Flight, val dep: Long, val arr: Long?,
+        /** The saved flight it belongs to (its boarding pass opens from the island). */
+        val saved: Flight? = null,
+    )
 
-    private fun find(app: Context, now: Long): Found? {
+    private var widgetHour = -1L
+
+    /** Keeps "Today" and "Tomorrow" right on the Flights widget. */
+    private fun tidyWidget(app: Context) {
+        val hour = System.currentTimeMillis() / 3600_000L
+        if (hour != widgetHour) {
+            widgetHour = hour
+            FlightWidget.refresh(app)
+        }
+    }
+
+    private fun canReadCalendar(app: Context) =
+        ContextCompat.checkSelfPermission(app, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    /** The flight to show: from your calendar, your saved flights, or both put together. */
+    private fun current(app: Context, now: Long): Found? {
+        val cal = if (canReadCalendar(app)) find(app, now - 20 * 3600_000L, now + 7 * 3600_000L) { id, dep, arr ->
+            id !in hidden && FlightDayRules.phase(now, dep, arr) != FlightDayRules.Phase.None
+        } else null
+        if (com.kinetic.launcher.BuildConfig.PULSE_BAR) return cal
+        val saved = FlightRules.upcoming(FlightStore.load(app), now).filter { it.id !in hidden && it.number.isNotEmpty() }
+        if (cal != null) {
+            val s = saved.firstOrNull { it.shown == cal.flight.shown && nearDay(it, cal.dep) } ?: return cal
+            return cal.copy(flight = cal.flight.copy(to = cal.flight.to ?: s.to.ifEmpty { null }, gate = s.gate.ifEmpty { null } ?: cal.flight.gate), dep = FlightRules.departsAt(s) ?: cal.dep, saved = s)
+        }
+        for (s in saved) {
+            val dep = FlightRules.departsAt(s) ?: continue
+            // Without a landing time there's nothing to count down to once it has left.
+            if (now >= dep || FlightDayRules.phase(now, dep, null) == FlightDayRules.Phase.None) continue
+            val airline = com.kinetic.launcher.ui.Assistant.AIRLINE[s.airline] ?: s.airline
+            return Found(s.id, FlightDayRules.Flight(s.shown, airline + s.number, s.to.ifEmpty { null }, s.gate.ifEmpty { null }), dep, null, s)
+        }
+        return null
+    }
+
+    private fun nearDay(f: Flight, dep: Long): Boolean {
+        val d = FlightRules.day(f) ?: return true
+        return kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(d, FlightRules.today(dep))) <= 1
+    }
+
+    /** Fills in the departure time and gate of a new boarding pass from the same flight in your calendar. */
+    fun fromCalendar(app: Context, f: Flight): Flight {
+        val day = FlightRules.day(f) ?: return f
+        if (!canReadCalendar(app)) return f
+        val start = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val found = runCatching {
+            find(app, start, start + 24 * 3600_000L, f.shown) { _, dep, _ -> FlightRules.today(dep) == day }
+        }.getOrNull() ?: return f
+        val time = java.time.Instant.ofEpochMilli(found.dep).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+        return f.copy(departs = time.toString().take(5), gate = f.gate.ifEmpty { found.flight.gate.orEmpty() })
+    }
+
+    private fun find(app: Context, from: Long, until: Long, only: String? = null, ok: (id: Long, dep: Long, arr: Long?) -> Boolean): Found? {
         val b = CalendarContract.Instances.CONTENT_URI.buildUpon()
-        ContentUris.appendId(b, now - 20 * 3600_000L)
-        ContentUris.appendId(b, now + 7 * 3600_000L)
+        ContentUris.appendId(b, from)
+        ContentUris.appendId(b, until)
         app.contentResolver.query(
             b.build(),
             arrayOf(
@@ -108,11 +168,11 @@ object FlightDay {
                 val dep = c.getLong(2)
                 val end = c.getLong(3)
                 val id = c.getLong(0) * 31 + dep
-                if (id in hidden) continue
                 val f = FlightDayRules.parse(c.getString(1) ?: continue, c.getString(5), c.getString(6), com.kinetic.launcher.ui.Assistant.AIRLINE) ?: continue
                 // An event's end is the landing time when it looks like a flight's length.
                 val arr = end.takeIf { it - dep in 20 * 60_000L..20 * 3600_000L }
-                if (FlightDayRules.phase(now, dep, arr) == FlightDayRules.Phase.None) continue
+                if (only != null && f.shown != only) continue
+                if (!ok(id, dep, arr)) continue
                 return Found(id, f, dep, arr)
             }
         }
@@ -121,16 +181,19 @@ object FlightDay {
 
     private fun check(app: Context) {
         val now = System.currentTimeMillis()
-        val found = find(app, now)
+        val found = current(app, now)
         if (found == null) {
             LiveHub.remove("flightday")
             return
         }
-        val (id, f, dep, arr) = found
+        val (id, f, dep, arr, saved) = found
         val to = f.to?.let { " to $it" }.orEmpty()
-        val gate = f.gate?.let { "Gate $it" }
-        val boardAt = dep - 40 * 60_000L
-        val actions = listOf(
+        val gate = listOfNotNull(f.gate?.let { "Gate $it" }, saved?.seat?.ifEmpty { null }?.let { "Seat $it" }).joinToString(" · ").ifEmpty { null }
+        val boardAt = saved?.let(FlightRules::boardsAt) ?: (dep - 40 * 60_000L)
+        // Works on the lock screen too: the pass opens over it.
+        val openPass = saved?.let { s -> { runCatching { app.startActivity(PassActivity.intent(app, s.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; Unit } }
+        val actions = listOfNotNull(
+            openPass?.let { LiveAction(if (saved?.hasPass == true) "Pass" else "Details", it) },
             LiveAction("Map") {
                 runCatching {
                     app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.flightaware.com/live/flight/${f.callsign}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -138,6 +201,7 @@ object FlightDay {
             },
             LiveAction("Hide") {
                 hidden += id
+                saved?.let { hidden += it.id }
                 LiveHub.remove("flightday")
             },
         )
@@ -170,7 +234,7 @@ object FlightDay {
             )
             FlightDayRules.Phase.None -> null
         }
-        if (live == null) LiveHub.remove("flightday") else LiveHub.put(live)
+        if (live == null) LiveHub.remove("flightday") else LiveHub.put(live.copy(onTap = openPass))
     }
 
     /** With Wi-Fi on board, add the plane's real altitude now and then (every 3 minutes). */

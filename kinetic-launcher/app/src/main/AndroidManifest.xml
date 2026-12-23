@@ -262,6 +262,60 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Kinetic" />
 
+        <!-- Flights: saved flights and boarding passes. Shows in the share sheet for pictures, PDFs and wallet passes. -->
+        <activity
+            android:name=".flights.FlightsActivity"
+            android:taskAffinity="com.kinetic.launcher.flights"
+            android:launchMode="singleTask"
+            android:exported="true"
+            android:label="Flights"
+            android:icon="@mipmap/sys_flights"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Kinetic">
+            <intent-filter android:label="Kinetic Flights">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+            <intent-filter android:label="Kinetic Flights">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+        </activity>
+        <!-- One boarding pass, full screen and bright; opens over the lock screen. -->
+        <activity
+            android:name=".flights.PassActivity"
+            android:taskAffinity="com.kinetic.launcher.pass"
+            android:launchMode="singleTask"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="Boarding pass"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Kinetic" />
+        <receiver
+            android:name=".flights.FlightWidget"
+            android:exported="false"
+            android:label="Flights">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/flight_widget" />
+        </receiver>
+        <service
+            android:name=".flights.PassTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_ticket"
+            android:label="Boarding pass"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Encrypted Vault (Kinetic code only; no screenshots or recents preview). -->
         <activity
             android:name=".vault.VaultActivity"
@@ -415,6 +469,17 @@
             android:icon="@mipmap/sys_planes"
             android:label="Plane Spotter"
             android:targetActivity=".planes.PlaneSpotterActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".shortcut.Flights"
+            android:exported="true"
+            android:icon="@mipmap/sys_flights"
+            android:label="Flights"
+            android:targetActivity=".flights.FlightsActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

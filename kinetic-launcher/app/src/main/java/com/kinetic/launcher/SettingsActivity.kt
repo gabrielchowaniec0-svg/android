@@ -340,6 +340,24 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- privacy ------------------------------------------------------------------
+            if (!PB) Section("Flights") {
+                val flights by com.kinetic.launcher.flights.FlightStore.all.collectAsState()
+                LaunchedEffect(Unit) { com.kinetic.launcher.flights.FlightStore.load(this@SettingsActivity) }
+                LinkRow(
+                    "Flights & boarding passes",
+                    if (flights.isEmpty()) "Save flights and boarding passes, with a widget for the home and lock screen" else "${flights.size} saved",
+                    on = flights.isNotEmpty(),
+                ) { startActivity(Intent(this@SettingsActivity, com.kinetic.launcher.flights.FlightsActivity::class.java)) }
+                SwitchRow(
+                    "Boarding passes on the lock screen",
+                    "Opens without unlocking. Anyone holding your phone can then see your name, seat and booking code",
+                    s.flightsOnLock,
+                ) { on ->
+                    KineticSettings.setBoolean(this@SettingsActivity, KineticSettings.FLIGHTS_ON_LOCK, on)
+                    com.kinetic.launcher.flights.FlightWidget.refresh(this@SettingsActivity)
+                }
+            }
+
             if (!PB) Section("Privacy") {
                 val hasCode = com.kinetic.launcher.vault.VaultCrypto.isSetUp(this@SettingsActivity)
                 LinkRow("Vault", "Encrypted photos & videos, opened with your Kinetic code", on = hasCode) {
@@ -728,6 +746,7 @@ private val SECTION_ICONS = mapOf(
     "Setup" to "check",
     "Updates" to "download",
     "Personalise" to "person",
+    "Flights" to "plane",
     "Privacy" to "shield",
     "Dynamic Island" to "island",
     "What shows in the island" to "notifications",

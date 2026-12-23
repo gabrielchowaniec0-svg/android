@@ -703,6 +703,26 @@ Focus on or off; long-pressing it opens the list.
   figure 8. Some small private planes don't share a route.
 - Data comes from adsb.lol / adsb.fi, with routes from adsbdb.com.
 
+**Flights and boarding passes** (the Flights app, or write `my flights`)
+- **Add boarding pass:** pick a screenshot, photo, PDF or wallet pass (.pkpass),
+  or share one to **Kinetic Flights** from another app. The name, flight, date,
+  seat and booking code are read from the barcode, and the barcode is redrawn
+  sharp. Everything stays on your phone.
+- A barcode doesn't contain times or a gate. Kinetic takes them from a wallet
+  pass or your calendar when it can; otherwise add them with **Edit**.
+- If the airline changes your seat or sends a new pass, add it again: it updates
+  the same flight.
+- **Home screen widget:** long-press the home screen, Widgets, Flights. Make it
+  tall to show the barcode. The "1/2" chip steps through your flights.
+- **Lock screen widget:** Good Lock ▸ LockStar ▸ edit the lock screen ▸ App
+  widgets ▸ Flights.
+- **Other ways in from the lock screen:** the **Boarding pass** quick-settings
+  tile, a swipe on the resting pill (Settings ▸ Resting pill), or the island
+  itself from 6 hours before departure (tap the flight).
+- The pass opens at full brightness. While locked you can only look, and only at
+  upcoming flights. To keep passes off the lock screen: Settings ▸ Flights.
+- Keep the airline's own app or a paper copy as a backup.
+
 **In the island**
 - `track UA123` follows a flight live (climbing, cruising, landing soon) and
   celebrates when it lands.

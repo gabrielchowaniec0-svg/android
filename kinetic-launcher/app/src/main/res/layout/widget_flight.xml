@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_flight_bg"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/w_flight" android:layout_width="0dp" android:layout_height="wrap_content" android:textColor="#FFFFB057" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" />
+        <TextView android:id="@+id/w_when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/w_next" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:background="@drawable/widget_flight_chip" android:paddingHorizontal="10dp" android:paddingVertical="5dp" android:layout_marginStart="8dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/w_from" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="30sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"><ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:importantForAccessibility="no" android:src="@drawable/widget_flight_plane" /></FrameLayout>
+        <TextView android:id="@+id/w_to" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="30sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_details" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFC3CCE0" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="2dp" />
+</LinearLayout>

@@ -171,6 +171,10 @@ object Commands3 {
         fun r(p: String) = Regex(p).matchEntire(q)
         val ctx = com.kinetic.launcher.KineticApp.context
 
+        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR) when (q) {
+            "boarding pass", "my boarding pass", "show boarding pass", "show my boarding pass", "boarding passes", "my boarding passes" -> return Cmd.Tool("boardingpass")
+            "flights", "my flights", "saved flights", "add flight", "add a flight", "add boarding pass", "add a boarding pass" -> return Cmd.Tool("flights")
+        }
         when (q) {
             "again", "repeat", "do that again", "repeat that" -> return Cmd.Again
             "undo", "undo that", "put it back" -> return Cmd.Undo
@@ -585,6 +589,12 @@ object Commands3 {
             }
             "islandstudio" -> Ready("◉", "Island Studio", "Shape, glow, animation and sounds", "Open", done = "Island Studio") { ctx ->
                 start(ctx, Intent(ctx, IslandStudioActivity::class.java))
+            }
+            "boardingpass" -> Ready("✈", "Boarding pass", "Your next flight", "Open", quiet = true, done = "Boarding pass") { ctx ->
+                start(ctx, com.kinetic.launcher.flights.PassActivity.intent(ctx, null))
+            }
+            "flights" -> Ready("✈", "Flights", "Saved flights and boarding passes", "Open", done = "Flights") { ctx ->
+                start(ctx, Intent(ctx, com.kinetic.launcher.flights.FlightsActivity::class.java))
             }
             "planes" -> Ready("✈", "What's that plane?", "Point at it", "Open", done = "Point at the plane") { ctx ->
                 start(ctx, Intent(ctx, com.kinetic.launcher.planes.PlaneSpotterActivity::class.java))

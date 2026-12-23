@@ -12,7 +12,7 @@ import com.kinetic.launcher.ui.KineticCommands
  */
 object IslandQuick {
     /** id to label, in the order Settings lists them. */
-    val CHOICES = listOf(
+    val CHOICES = listOfNotNull(
         "off" to "Nothing",
         "torch" to "Flashlight",
         "timer5" to "5-minute timer",
@@ -27,6 +27,7 @@ object IslandQuick {
         "record" to "Record audio",
         "glance" to "Glance",
         "game" to "Mini game",
+        if (com.kinetic.launcher.BuildConfig.PULSE_BAR) null else "pass" to "Boarding pass",
     )
 
     fun label(id: String) = CHOICES.firstOrNull { it.first == id }?.second ?: "Nothing"
@@ -72,6 +73,7 @@ object IslandQuick {
             "timer10" -> return command(service, "timer 10 min")
             "stopwatch" -> return command(service, "stopwatch")
             "camera" -> return command(service, "take a photo")
+            "pass" -> return command(service, "boarding pass")
             "focus" -> return command(service, "focus 25 min")
             else -> return false
         }

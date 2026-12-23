@@ -74,6 +74,8 @@ object KineticSettings {
         val islandVisualizer: Boolean = true,
         /** Flights in your calendar get a countdown, boarding time and in-air progress. */
         val islandFlightDay: Boolean = true,
+        /** Boarding passes open over the lock screen. */
+        val flightsOnLock: Boolean = true,
         /** Volume Up, Down, Up, Down: a quiet photo into a Gallery album. */
         val comboPhoto: Boolean = true,
         /** Volume Down, Down, Up, Up: start or stop an audio recording. */
@@ -178,6 +180,7 @@ object KineticSettings {
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
+    const val FLIGHTS_ON_LOCK = "flights_on_lock"
     const val COMBO_PHOTO = "combo_photo"
     const val COMBO_RECORD = "combo_record"
     const val CAPTURE_MENU = "capture_menu"
@@ -273,6 +276,7 @@ object KineticSettings {
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
+        flightsOnLock = p.getBoolean(FLIGHTS_ON_LOCK, true),
         comboPhoto = p.getBoolean(COMBO_PHOTO, true),
         comboRecord = p.getBoolean(COMBO_RECORD, true),
         captureMenu = p.getBoolean(CAPTURE_MENU, true),
