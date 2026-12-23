@@ -95,7 +95,13 @@ class FlightWidget : AppWidgetProvider() {
             val small = fill(R.layout.widget_flight_small).apply {
                 if (f.from.isNotEmpty() && f.to.isNotEmpty()) setTextViewText(R.id.w_flight, "${f.shown}  ${f.from}\u2192${f.to}")
             }
-            val sizes = mutableMapOf(SizeF(60f, 40f) to small, SizeF(200f, 100f) to route(fill(R.layout.widget_flight)))
+            // One row high (most lock screen widgets): two lines, with the gate next to the time.
+            val tiny = fill(R.layout.widget_flight_small).apply {
+                setViewPadding(R.id.w_root, dp(context, 10), dp(context, 2), dp(context, 10), dp(context, 2))
+                setViewVisibility(R.id.w_details, View.GONE)
+                setTextViewText(R.id.w_when, listOf(FlightRules.dayWords(f, FlightRules.today(now)), FlightRules.clock(f.departs), f.gate).filter { it.isNotEmpty() }.joinToString(" "))
+            }
+            val sizes = mutableMapOf(SizeF(60f, 40f) to tiny, SizeF(100f, 78f) to small, SizeF(200f, 114f) to route(fill(R.layout.widget_flight)))
             val code = if (f.hasCode && KineticSettings.current.flightsOnLock) PassReader.barcode(f.codeFormat, f.codeData, 480) else null
             if (code != null) {
                 val wide = PassReader.isWide(f.codeFormat)
@@ -103,6 +109,8 @@ class FlightWidget : AppWidgetProvider() {
             }
             manager.updateAppWidget(id, RemoteViews(sizes))
         }
+
+        private fun dp(c: Context, n: Int) = (n * c.resources.displayMetrics.density).toInt()
 
         private fun open(context: Context, intent: Intent): PendingIntent = PendingIntent.getActivity(
             context, 0, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
