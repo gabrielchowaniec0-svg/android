@@ -952,3 +952,10 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   never empty part-way and an open card no longer dims for a moment.
 - Closing: the card's content no longer slides out of the top, and the small
   text no longer drops in late. (The motion is in `PullMorph.kt`, with tests.)
+
+### Flights and boarding passes (Kinetic only)
+- New Flights app, home and lock screen widget, **Boarding pass** quick-settings
+  tile and full-screen pass over the lock screen. The island opens the pass on
+  the day of the flight. Code: `flights/`, with tests.
+- New library: ZXing core (reads and draws barcodes on the phone).
+- Lock screen widget on Samsung: Good Lock ▸ LockStar ▸ App widgets.

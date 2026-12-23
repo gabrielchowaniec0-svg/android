@@ -34,6 +34,11 @@
         <activity android:name=".WallpaperStudioActivity" tools:node="remove" />
         <activity android:name=".standby.StandByActivity" tools:node="remove" />
         <service android:name="com.kinetic.wallpaper.FluidWallpaperService" tools:node="remove" />
+        <activity android:name=".flights.FlightsActivity" tools:node="remove" />
+        <activity android:name=".flights.PassActivity" tools:node="remove" />
+        <receiver android:name=".flights.FlightWidget" tools:node="remove" />
+        <service android:name=".flights.PassTileService" tools:node="remove" />
+        <activity-alias android:name=".shortcut.Flights" tools:node="remove" />
         <activity-alias android:name=".shortcut.Settings" tools:node="remove" />
         <activity-alias android:name=".shortcut.Vault" tools:node="remove" />
         <activity-alias android:name=".shortcut.Focus" tools:node="remove" />

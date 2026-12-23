@@ -228,6 +228,8 @@ class HelpActivity : ComponentActivity() {
                 Group(
                     "Planes", "✈",
                     listOf(
+                        ex("boarding pass", "Your next flight's boarding pass"),
+                        ex("my flights", "Saved flights and boarding passes"),
                         ex("planes", "Planes flying near you"),
                         ex("what's that plane", "Point the camera at it"),
                         ex("plane watch", "Planes flying over you pop up in the island (1 hour)"),

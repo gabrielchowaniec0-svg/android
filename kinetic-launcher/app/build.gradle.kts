@@ -92,6 +92,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // The real JSON library (Android's is only a stub in plain-JVM tests).
+    testImplementation("org.json:json:20240303")
     implementation(project(":launcher-core"))
     implementation(project(":wallpaper-engine"))
     implementation(project(":lockscreen-transition"))
@@ -114,6 +116,8 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
+    // Flights: reads and redraws boarding pass barcodes, on the phone.
+    implementation("com.google.zxing:core:3.5.3")
     // Secure video (records straight into the Vault).
     implementation("androidx.camera:camera-video:1.4.2")
 
