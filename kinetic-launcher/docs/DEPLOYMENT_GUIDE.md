@@ -944,3 +944,11 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - Face down: Do Not Disturb by default (or Vibrate / pause music), undone when
   you pick the phone up. All in Settings ▸ Gestures & capture.
 - New commands: `quiet photo`, `start recording`, `stop recording`.
+
+### Smoother pull open and close (Kinetic and Pulse Bar)
+- The outline glides after your finger instead of jumping to it, and carries on
+  at the same speed when you let go.
+- What's inside fades by how far the outline has really got, so the island is
+  never empty part-way and an open card no longer dims for a moment.
+- Closing: the card's content no longer slides out of the top, and the small
+  text no longer drops in late. (The motion is in `PullMorph.kt`, with tests.)
