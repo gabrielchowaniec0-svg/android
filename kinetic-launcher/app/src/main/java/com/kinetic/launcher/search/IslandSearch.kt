@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -34,7 +35,7 @@ import com.kinetic.wallpaper.DiagLog
  * Island search: pull down on the island and a drop comes out of it, which opens into a
  * search bar over whatever app you're in.
  *
- * It has its own full-screen window. While you pull, that window only draws (your finger is
+ * It has its own window over the top half of the screen. While you pull, that window only draws (your finger is
  * still on the island's touch window, which passes the pull on to here). Once it opens, the
  * window takes touches and the keyboard; the moment it starts to close it lets go of both,
  * so the app underneath is never held up.
@@ -66,8 +67,17 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
 
     val isOpen: Boolean get() = typing
 
+    /**
+     * The window stops above where the keyboard goes. Windows like this one can sit on top of
+     * the keyboard, and then its keys couldn't be pressed.
+     */
+    private val windowHeight = (wm.currentWindowMetrics.bounds.height() * 0.56f).toInt()
+
+    /** The window's height in dp. */
+    val roomDp: Float get() = windowHeight / density
+
     private val params = WindowManager.LayoutParams(
-        WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.MATCH_PARENT, windowHeight,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         IDLE_FLAGS,
         PixelFormat.TRANSLUCENT,
@@ -180,7 +190,7 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
         if (motion.release(flick)) {
             Haptics.press(root)
             openedAt = now
-            setTyping(true)
+            useKeyboard(true)
         }
         wake++
     }
@@ -192,13 +202,13 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
 
     fun close() {
         if (motion.phase == DropMotion.Phase.Closed) return
-        setTyping(false)
+        useKeyboard(false)
         motion.close()
         wake++
     }
 
     private fun vanish() {
-        setTyping(false)
+        useKeyboard(false)
         motion.vanish()
         stopped()
     }
@@ -210,7 +220,14 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
 
     /** Another app came to the front while search was open. */
     fun onEvent(e: AccessibilityEvent) {
-        if (!typing || now - openedAt < 900 || !e.isFullScreen) return
+        if (!typing || now - openedAt < 900) return
+        // Tapped something in the app below the search window.
+        if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            val from = e.packageName?.toString()
+            if (from != null && from != service.packageName && from != keyboardApp()) close()
+            return
+        }
+        if (!e.isFullScreen) return
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val cls = e.className?.toString().orEmpty()
         if (e.packageName?.toString() == service.packageName && !cls.endsWith("Activity")) return
@@ -218,7 +235,11 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
         close()
     }
 
-    private fun setTyping(on: Boolean) {
+    private fun keyboardApp(): String? = runCatching {
+        Settings.Secure.getString(service.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
+    }.getOrNull()
+
+    private fun useKeyboard(on: Boolean) {
         typing = on
         val r = root ?: return
         params.flags = if (on) OPEN_FLAGS else IDLE_FLAGS
@@ -232,6 +253,6 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         private const val IDLE_FLAGS = BASE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        private const val OPEN_FLAGS = BASE
+        private const val OPEN_FLAGS = BASE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
     }
 }

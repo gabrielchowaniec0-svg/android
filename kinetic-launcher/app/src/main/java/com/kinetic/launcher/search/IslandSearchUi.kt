@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
@@ -136,18 +138,22 @@ internal fun IslandSearchUi(search: IslandSearch) {
     // Changes on every frame while anything moves. Only read while drawing or placing, so a
     // moving drop never re-lays-out or rebuilds the results.
     var tick by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(search.wake) {
-        var last = 0L
-        while (true) {
-            val now = withFrameNanos { it }
-            val dt = if (last == 0L) 1f / 120f else ((now - last) / 1e9f).coerceIn(0.001f, 0.034f)
-            last = now
-            val moving = m.step(dt)
-            tick++
-            // Held still in mid-pull counts as still: the next move wakes it again.
-            if (!moving) break
+    LaunchedEffect(Unit) {
+        // One loop for as long as anything moves (a new touch joins it rather than restarting
+        // it, so time always runs at the right speed), then asleep until the next wake-up.
+        snapshotFlow { search.wake }.collect {
+            var last = 0L
+            while (true) {
+                val now = withFrameNanos { it }
+                val dt = if (last == 0L) 1f / 120f else ((now - last) / 1e9f).coerceIn(0.001f, 0.034f)
+                last = now
+                val moving = m.step(dt)
+                tick++
+                // Held still in mid-pull counts as still: the next move wakes it again.
+                if (!moving) break
+            }
+            search.stopped()
         }
-        search.stopped()
     }
 
     val density = LocalDensity.current
@@ -166,7 +172,10 @@ internal fun IslandSearchUi(search: IslandSearch) {
             .drawBehind {
                 tick
                 if (m.phase == DropMotion.Phase.Closed) return@drawBehind
-                if (m.dim > 0.004f) drawRect(Color.Black.copy(alpha = 0.32f * m.dim))
+                // Darkens the top of the screen, fading to nothing where the window ends.
+                if (m.dim > 0.004f) drawRect(
+                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.42f * m.dim), 0.45f to Color.Black.copy(alpha = 0.3f * m.dim), 1f to Color.Transparent),
+                )
                 val w = m.width * d
                 val h = m.height * d
                 val top = m.top * d
@@ -311,7 +320,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
         }
     }
 
-    val most = (LocalConfiguration.current.screenHeightDp * 0.42f).dp
+    val most = (search.roomDp - 150f).coerceAtLeast(160f).dp
     Column(Modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }) {
         Row(
             Modifier
