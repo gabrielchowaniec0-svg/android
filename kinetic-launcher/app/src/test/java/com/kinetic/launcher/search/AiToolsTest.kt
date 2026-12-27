@@ -79,6 +79,14 @@ class AiToolsTest {
     }
 
     @Test
+    fun knowsWhatAQuestionIsAbout() {
+        assertEquals("chopin", AiTools.subject("when did chopin die?"))
+        assertEquals("willis tower", AiTools.subject("how tall is the willis tower"))
+        assertEquals("president of poland", AiTools.subject("who is the president of poland"))
+        assertEquals("Boeing 787", AiTools.subject("Boeing 787"))
+    }
+
+    @Test
     fun readsPages() {
         val html = "<html><head><title>A &amp; B</title><script>var x = 'no';</script></head><body><nav><p>Menu menu menu menu menu menu menu menu menu</p></nav>" +
             "<p>It&#x27;s a <b>long</b> enough paragraph to be worth reading aloud.</p></body></html>"

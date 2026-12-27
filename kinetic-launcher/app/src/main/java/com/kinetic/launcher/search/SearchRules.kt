@@ -32,7 +32,7 @@ object SearchRules {
     }
 
     private val LIVE = Regex("\\b(today|tonight|tomorrow|yesterday|now|currently|current|latest|recent|news|weather|forecast|this (week|weekend|month|year)|20(2[6-9]|3\\d))\\b")
-    private val PAGE = Regex("\\b(scores?|who won|prices?|cost|stock|open now|open today|near me|nearby|traffic|tickets?|showtimes|release date)\\b")
+    private val PAGE = Regex("\\b(scores?|who won (the )?(\\w+ ){0,3}(game|match|race|fight)|last night|prices?|cost|stock|open now|open today|near me|nearby|traffic|tickets?|showtimes|release date)\\b")
 
     /** Things that change: only worth asking the AI if it may look them up. */
     fun needsLive(query: String): Boolean = LIVE.containsMatchIn(query.lowercase()) || needsPage(query)
