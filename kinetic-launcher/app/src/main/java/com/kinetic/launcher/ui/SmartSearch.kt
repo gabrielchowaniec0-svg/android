@@ -170,6 +170,10 @@ object SmartSearch {
         start(context, Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)) ||
             start(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))))
 
+    /** Opens a web page in your browser. */
+    fun openLink(context: Context, url: String): Boolean =
+        url.startsWith("https://") && start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
     // ---- Quick maths --------------------------------------------------------------------
 
     /**

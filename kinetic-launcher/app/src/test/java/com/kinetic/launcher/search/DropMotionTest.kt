@@ -182,7 +182,9 @@ class DropMotionTest {
         for (q in listOf("who won the bears game", "what is the weather in krakow", "what's the latest iphone")) assertTrue(q, SearchRules.needsLive(q))
         assertFalse(SearchRules.needsLive("why do planes leave white lines"))
         assertEquals(SearchRules.Enter.Ask, SearchRules.enter("why is the sky blue", false, false, false, null, ai = true))
-        assertEquals(SearchRules.Enter.Web, SearchRules.enter("who won the bears game", false, false, false, null, ai = true))
+        assertEquals(SearchRules.Enter.Web, SearchRules.enter("who won the bears game", false, false, false, null, ai = true, online = true))
+        assertEquals(SearchRules.Enter.Web, SearchRules.enter("what is in the news today", false, false, false, null, ai = true))
+        assertEquals(SearchRules.Enter.Ask, SearchRules.enter("what is in the news today", false, false, false, null, ai = true, online = true))
     }
 
     @Test

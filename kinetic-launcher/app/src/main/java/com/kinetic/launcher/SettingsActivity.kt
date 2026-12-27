@@ -466,7 +466,8 @@ class SettingsActivity : ComponentActivity() {
             Section("Search") {
                 val model by com.kinetic.launcher.search.AiModel.state.collectAsState()
                 LaunchedEffect(Unit) { com.kinetic.launcher.search.AiModel.refresh(this@SettingsActivity) }
-                SwitchRow("AI answers", "Ask a question in the island's search and an AI on your phone answers it. Your questions never leave the phone", s.searchAi, bool(KineticSettings.SEARCH_AI))
+                SwitchRow("AI answers", "Ask a question in the island's search and an AI on your phone answers it", s.searchAi, bool(KineticSettings.SEARCH_AI))
+                SwitchRow("Look things up online", "Lets the AI check the weather, news, Wikipedia and links you give it. Only what it looks up is sent (a city, a few search words), never your calendar", s.searchOnline, bool(KineticSettings.SEARCH_ONLINE))
                 LinkRow(
                     "AI model",
                     when (val m = model) {

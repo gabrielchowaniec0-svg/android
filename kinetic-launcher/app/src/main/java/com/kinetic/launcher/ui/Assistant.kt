@@ -317,6 +317,10 @@ object Assistant {
 
     private fun has(context: Context, p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
 
+    /** Roughly where you are, if location is allowed (for the AI's weather lookup). */
+    internal fun roughLocation(context: Context): android.location.Location? =
+        if (has(context, Manifest.permission.ACCESS_COARSE_LOCATION)) runCatching { lastLocation(context) }.getOrNull() else null
+
     // Weather (Open-Meteo, no account; rough location only)
     private fun weather(context: Context, rainOnly: Boolean): Ready? {
         if (!has(context, Manifest.permission.ACCESS_COARSE_LOCATION)) return allow("☁", "Weather", "Allow location to get your local weather", Manifest.permission.ACCESS_COARSE_LOCATION)
