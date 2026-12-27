@@ -43,6 +43,7 @@ import com.kinetic.wallpaper.DiagLog
 class IslandSearch(private val service: AccessibilityService, private val wm: WindowManager) {
     val motion = DropMotion()
     val apps = SearchApps(service)
+    val ai = SearchAi(service)
     private val density = service.resources.displayMetrics.density
 
     /** Bumped each time a new search starts, so the box starts empty. */
@@ -135,6 +136,8 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
         root = null
         typing = false
         motion.vanish()
+        ai.clear()
+        ai.hangUp()
         runCatching { service.unregisterReceiver(leave) }
         runCatching { wm.removeView(r) }
     }
@@ -167,7 +170,11 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
     fun begin() {
         prepare()
         val r = root ?: return
-        if (motion.phase == DropMotion.Phase.Closed) session++
+        if (motion.phase == DropMotion.Phase.Closed) {
+            session++
+            ai.clear()
+            AiModel.refresh(service)
+        }
         place()
         motion.begin()
         r.visibility = View.VISIBLE
@@ -241,6 +248,7 @@ class IslandSearch(private val service: AccessibilityService, private val wm: Wi
 
     private fun useKeyboard(on: Boolean) {
         typing = on
+        if (!on) ai.stop()
         val r = root ?: return
         params.flags = if (on) OPEN_FLAGS else IDLE_FLAGS
         runCatching { wm.updateViewLayout(r, params) }

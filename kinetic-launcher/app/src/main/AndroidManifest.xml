@@ -228,6 +228,14 @@
             android:exported="false"
             android:noHistory="true"
             android:theme="@style/Theme.Kinetic.Invisible" />
+        <!-- Search's AI model, in a process of its own (it needs a lot of memory). -->
+        <service
+            android:name=".search.AiService"
+            android:exported="false"
+            android:process=":ai" />
+        <!-- Lets the model use the graphics chip. -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <service
             android:name=".island.CaptureService"
             android:exported="false"

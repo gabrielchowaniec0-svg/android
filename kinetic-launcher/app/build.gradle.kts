@@ -52,6 +52,8 @@ android {
             // R8 shrinks and optimises the release build (smaller, faster to start).
             isMinifyEnabled = true
             isShrinkResources = true
+            // Phones only: leaves out the emulator's copy of the native libraries.
+            ndk { abiFilters += "arm64-v8a" }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName(if (ciKeystore != null) "ci" else "debug")
         }
@@ -118,6 +120,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
     // Flights: reads and redraws boarding pass barcodes, on the phone.
     implementation("com.google.zxing:core:3.5.3")
+    // Search answers: runs the Gemma model on the phone. (0.20 and up need a newer Android Gradle plugin.)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.0")
     // Secure video (records straight into the Vault).
     implementation("androidx.camera:camera-video:1.4.2")
 
