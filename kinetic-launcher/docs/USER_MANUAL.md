@@ -196,8 +196,17 @@ A black, iPhone-style pill around the front camera, above every app.
     downloads Google's open Gemma 4 E2B model once: 2.6 GB, over Wi-Fi only.
     You need about 3.2 GB free. After that it works offline, and your questions
     stay on the phone.
-  - It's a small model: it can be wrong, and it doesn't know the news, scores,
-    prices or the weather. Questions like those go to the web instead.
+  - It can look things up: the date and time anywhere, exact sums, your battery,
+    your calendar, the weather, news headlines, facts from Wikipedia, and a web
+    page if you paste its link. While it works, it says what it's checking, and
+    the pages it used are listed under the answer. Tap one to open it.
+  - Only the lookup itself goes online (a city, a rough location for your own
+    weather, or a few search words). Your calendar never does: once an answer
+    has used it, that conversation stays off the web. Settings ▸ Search ▸ Look
+    things up online turns all of it off.
+  - It only reads. It can't send, change or buy anything.
+  - It's a small model and can still be wrong. Scores, prices and what's open
+    near you go to a normal web search instead.
   - The first answer after a while takes a few extra seconds while the model
     loads. It lets go of the memory 90 seconds after you stop asking.
   - Settings ▸ Search turns answers off or deletes the model.

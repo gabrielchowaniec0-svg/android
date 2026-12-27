@@ -16,7 +16,9 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.OpenApiTool
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.google.ai.edge.litertlm.tool
 import com.kinetic.wallpaper.DiagLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +41,11 @@ class AiService : Service() {
     private val busy = Mutex()
     private var engine: Engine? = null
     private var chat: Conversation? = null
+    private var tools: AiTools? = null
+
+    /** Where the lookups of the question being answered report to. */
+    @Volatile
+    private var report: (what: Int, text: String) -> Unit = { _, _ -> }
 
     /** What [chat] has been told so far, to know whether a new question carries on from it. */
     private var said: List<Pair<String, String>> = emptyList()
@@ -118,16 +125,27 @@ class AiService : Service() {
             if (chat == null || said != history) {
                 chat?.close()
                 chat = null
+                val online = b.getBoolean("online")
+                val t = AiTools(
+                    PhoneFacts(this, b), AiWeb::get, online,
+                    onStatus = { report(STATUS, it) },
+                    onSource = { title, url -> report(SOURCE, "$title\n$url") },
+                    private = b.getBoolean("private"),
+                )
+                tools = t
                 chat = e.createConversation(
                     ConversationConfig(
-                        systemInstruction = Contents.of(b.getString("rules").orEmpty()),
+                        systemInstruction = Contents.of(AiTools.instructions(java.time.ZonedDateTime.now(), null, online)),
                         initialMessages = history.flatMap { (q, r) -> listOf(Message.user(q), Message.model(r)) },
-                        samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.5),
+                        tools = t.all.map { one -> tool(Given(one)) },
+                        samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3),
                     ),
                 )
                 said = history
             }
             if (current != id) return
+            tools?.fresh()
+            report = { what, text -> if (current == id) send(what, text) }
             var last = 0L
             chat!!.sendMessageAsync(question).collect { piece ->
                 out.append(piece.toString())
@@ -137,6 +155,7 @@ class AiService : Service() {
                     send(TEXT, out.toString())
                 }
             }
+            if (tools?.sawCalendar == true) send(PRIVATE, "")
             // It got all the way through an answer, so this way of running it is fine.
             worked()
             if (current == id) said = history + (question to out.toString()) else forget()
@@ -157,6 +176,12 @@ class AiService : Service() {
         if (engine != null && prefs().getInt("gpu_tries", 0) in 1..GPU_TRIES) prefs().edit().putInt("gpu_tries", 0).commit()
     }
 
+    /** One lookup, handed to the model's library. It describes itself and runs itself. */
+    private class Given(private val one: AiTools.Tool) : OpenApiTool {
+        override fun getToolDescriptionJsonString(): String = one.json()
+        override fun execute(paramsJsonString: String): String = one.call(paramsJsonString)
+    }
+
     /** Stopped half-way: start clean next time. */
     private fun forget() {
         runCatching { chat?.close() }
@@ -171,6 +196,9 @@ class AiService : Service() {
         const val ASK = 2
         const val STOP = 3
         const val TEXT = 11
+        const val STATUS = 14
+        const val SOURCE = 15
+        const val PRIVATE = 16
         const val DONE = 12
         const val FAIL = 13
     }

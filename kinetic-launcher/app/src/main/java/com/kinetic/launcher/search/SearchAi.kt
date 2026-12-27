@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.kinetic.launcher.KineticSettings
 import org.json.JSONArray
 
 /** The conversation in search, and the line to [AiService] that answers it. Main thread only. */
@@ -23,6 +24,15 @@ class SearchAi(private val context: Context) {
     class Turn(val question: String) {
         var answer by mutableStateOf("")
         var stage by mutableStateOf(Stage.Thinking)
+
+        /** What it's looking up right now ("Checking the weather"). */
+        var status by mutableStateOf("")
+
+        /** Where the answer came from: title to link. */
+        val sources = mutableStateListOf<Pair<String, String>>()
+
+        /** Has something from your calendar in it. */
+        var private = false
     }
 
     val turns = mutableStateListOf<Turn>()
@@ -41,6 +51,16 @@ class SearchAi(private val context: Context) {
             val text = SearchRules.plain(m.data.getString("text").orEmpty())
             main.removeCallbacks(tooLong)
             when (m.what) {
+                AiService.STATUS -> {
+                    t.status = m.data.getString("text").orEmpty()
+                    main.postDelayed(tooLong, 75_000)
+                }
+                AiService.SOURCE -> {
+                    val s = m.data.getString("text").orEmpty().split('\n', limit = 2)
+                    if (s.size == 2 && t.sources.size < 3 && t.sources.none { it.second == s[1] }) t.sources.add(s[0] to s[1])
+                    main.postDelayed(tooLong, 75_000)
+                }
+                AiService.PRIVATE -> t.private = true
                 AiService.TEXT -> if (text.isNotEmpty()) {
                     t.answer = text
                     t.stage = Stage.Writing
@@ -113,7 +133,13 @@ class SearchAi(private val context: Context) {
                 putInt("id", id)
                 putString("question", t.question)
                 putString("history", JSONArray(past.map { JSONArray(listOf(it.first, it.second)) }).toString())
-                putString("rules", SearchRules.instructions(java.time.LocalDate.now()))
+                val online = KineticSettings.current.searchOnline
+                putBoolean("online", online)
+                putBoolean("private", turns.any { it.private })
+                if (online) com.kinetic.launcher.ui.Assistant.roughLocation(context)?.let {
+                    putDouble("lat", it.latitude)
+                    putDouble("lon", it.longitude)
+                }
             }
             replyTo = replies
         }

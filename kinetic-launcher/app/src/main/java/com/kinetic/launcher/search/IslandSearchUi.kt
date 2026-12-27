@@ -243,6 +243,19 @@ internal fun IslandSearchUi(search: IslandSearch) {
                 },
             )
         }
+        // While it's a drop there's no room inside to say what it's looking up, so that goes underneath.
+        val doing = search.ai.turns.firstOrNull()?.status.orEmpty()
+        if (doing.isNotEmpty()) Text(
+            doing, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .graphicsLayer {
+                    tick
+                    translationX = centre(search.island, config.screenWidthDp * d) - size.width / 2
+                    translationY = (m.top + m.height + 10f) * d
+                    alpha = (m.dotsShown * 1.6f - 0.6f).coerceIn(0f, 1f)
+                }
+                .clip(CircleShape).background(fill).padding(horizontal = 14.dp, vertical = 7.dp),
+        )
     }
 }
 
@@ -344,7 +357,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
 
     fun enter() {
         if (chatting) return ask()
-        when (SearchRules.enter(q, ready != null, ready?.answer == true, sum != null, apps.firstOrNull()?.label, aiReady)) {
+        when (SearchRules.enter(q, ready != null, ready?.answer == true, sum != null, apps.firstOrNull()?.label, aiReady, prefs.searchOnline)) {
             SearchRules.Enter.Ask -> ask()
             SearchRules.Enter.Nothing -> if (q.isNotEmpty()) keyboard?.hide()
             SearchRules.Enter.Command -> ready?.let { run(it, pressed = false) }
@@ -397,7 +410,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
         }
 
         val any = !chatting && (apps.isNotEmpty() || q.isNotEmpty())
-        if (chatting) Chat(search, tickOf, most, onWeb = { done(SmartSearch.webSearch(context, it)) })
+        if (chatting) Chat(search, tickOf, most, onWeb = { done(SmartSearch.webSearch(context, it)) }, onLink = { done(SmartSearch.openLink(context, it)) })
         if (any) Column(
             Modifier
                 .fillMaxWidth()
@@ -417,7 +430,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
                 search.close()
             }
             if (prefs.searchAi && question) when (val s = model) {
-                AiModel.State.Ready -> if (ready == null) Line("\u2726", q, if (SearchRules.needsLive(q)) "Ask the AI (it doesn't know current news)" else "Ask the AI on your phone", lines = 2) { ask() }
+                AiModel.State.Ready -> if (ready == null) Line("\u2726", q, if (SearchRules.needsPage(q) || (!prefs.searchOnline && SearchRules.needsLive(q))) "Ask the AI (the web is better for this one)" else "Ask the AI on your phone", lines = 2) { ask() }
                 AiModel.State.Absent -> Line("\u2726", "Get answers here", "One 2.6 GB download over Wi-Fi, then it works offline", lines = 2, button = "Set up") { AiModel.start(context) }
                 is AiModel.State.Downloading -> Line("\u2726", "Getting the AI ready", if (s.waiting) "Waiting for Wi-Fi \u00B7 ${s.percent}%" else "Downloading \u00B7 ${s.percent}%") {}
                 AiModel.State.Checking -> Line("\u2726", "Getting the AI ready", "Checking the download") {}
@@ -436,7 +449,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
 
 /** The conversation: your questions, the answers as they're written, and what you can do with them. */
 @Composable
-private fun Chat(search: IslandSearch, tickOf: () -> Long, most: androidx.compose.ui.unit.Dp, onWeb: (String) -> Unit) {
+private fun Chat(search: IslandSearch, tickOf: () -> Long, most: androidx.compose.ui.unit.Dp, onWeb: (String) -> Unit, onLink: (String) -> Unit) {
     val m = search.motion
     val ai = search.ai
     val context = LocalContext.current
@@ -461,9 +474,16 @@ private fun Chat(search: IslandSearch, tickOf: () -> Long, most: androidx.compos
         ai.turns.forEachIndexed { n, t ->
             Text(t.question, color = Grey, fontSize = 14.sp, modifier = Modifier.padding(top = if (n == 0) 0.dp else 16.dp, bottom = 4.dp))
             when (t.stage) {
-                SearchAi.Stage.Thinking -> Text("Thinking", color = Grey, fontSize = 16.sp)
+                SearchAi.Stage.Thinking -> Text(t.status.ifEmpty { "Thinking" }, color = Grey, fontSize = 16.sp)
                 SearchAi.Stage.Failed -> Text("I couldn't answer that. Try again, or search the web.", color = Color.White, fontSize = 16.sp, lineHeight = 23.sp)
                 else -> Text(t.answer, color = Color.White, fontSize = 16.sp, lineHeight = 23.sp)
+            }
+            // Where it looked: tap to read it yourself.
+            if (t.stage == SearchAi.Stage.Done) t.sources.forEach { (title, url) ->
+                Text(
+                    title, color = Color(0xFF6CB4FF), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open") { onLink(url) }.padding(vertical = 7.dp),
+                )
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

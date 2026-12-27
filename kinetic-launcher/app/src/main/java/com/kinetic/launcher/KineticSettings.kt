@@ -72,6 +72,8 @@ object KineticSettings {
         val islandSwipeDown: String = "search",
         /** Search answers questions with the AI model on the phone. */
         val searchAi: Boolean = true,
+        /** The AI may look things up on the web. */
+        val searchOnline: Boolean = true,
         /** Search shows the apps you opened from it last. */
         val searchRecents: Boolean = true,
         /** Tap or hold the resting pill for weather, next event and battery. */
@@ -185,6 +187,7 @@ object KineticSettings {
     const val ISLAND_SWIPE_RIGHT = "island_swipe_right"
     const val ISLAND_SWIPE_DOWN = "island_swipe_down"
     const val SEARCH_AI = "search_ai"
+    const val SEARCH_ONLINE = "search_online"
     const val SEARCH_RECENTS = "search_recents"
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
@@ -284,6 +287,7 @@ object KineticSettings {
         islandSwipeRight = p.getString(ISLAND_SWIPE_RIGHT, "timer5") ?: "timer5",
         islandSwipeDown = p.getString(ISLAND_SWIPE_DOWN, "search") ?: "search",
         searchAi = p.getBoolean(SEARCH_AI, true),
+        searchOnline = p.getBoolean(SEARCH_ONLINE, true),
         searchRecents = p.getBoolean(SEARCH_RECENTS, true),
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
