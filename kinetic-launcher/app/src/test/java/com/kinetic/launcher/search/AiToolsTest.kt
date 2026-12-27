@@ -34,7 +34,7 @@ class AiToolsTest {
         val w = t.ask("get_time", "Warsaw")
         assertTrue(w, w.startsWith("It is 8:00 AM on Sunday") && w.endsWith("That is 7 hours ahead of here."))
         t.fresh()
-        assertTrue(t.ask("get_time", "New York, USA").contains("1 hours ahead") || t.ask("get_time", "New York, USA").contains("2:00 AM"))
+        assertTrue(t.ask("get_time", "New York, USA").endsWith("That is 1 hour ahead of here."))
         assertTrue(asked.isEmpty())
     }
 
@@ -96,7 +96,7 @@ class AiToolsTest {
     @Test
     fun aFailedLookupSaysSo() {
         val t = AiTools(phone, { error("offline") }, true)
-        assertTrue(t.ask("search_web", "Poland").contains("couldn't look it up"))
+        for (n in listOf("search_web", "get_news", "get_weather")) assertTrue(n, t.ask(n, "Poland").contains("couldn't look it up"))
     }
 
     @Test

@@ -976,3 +976,12 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - `AiModel.kt` downloads one fixed version and checks its fingerprint.
 - Kotlin went from 2.1.21 to 2.3.0. LiteRT-LM stays at 0.19 until the Android
   Gradle plugin is updated.
+
+### The AI in search can look things up
+- `search/AiTools.kt` has the lookups (time, sums, battery, calendar, weather,
+  news, Wikipedia with Wikidata facts, one web page). They only read. No accounts
+  or keys. Tried on the real Gemma 4 model on GitHub's build server.
+- `AiWeb` fetches https pages on public addresses only.
+- Services used: Open-Meteo, Wikipedia, Wikidata, news feeds from BBC, NPR, NASA,
+  Space.com, Notes from Poland, Simple Flying, AVweb, The Verge and CBS Sports,
+  and GDELT when no feed has the topic.
