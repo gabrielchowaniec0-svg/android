@@ -959,3 +959,10 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   the day of the flight. Code: `flights/`, with tests.
 - New library: ZXing core (reads and draws barcodes on the phone).
 - Lock screen widget on Samsung: Good Lock ▸ LockStar ▸ App widgets.
+
+### Search from the island (Kinetic and Pulse Bar)
+- Pull down on the resting pill (or on an open live activity): a drop stretches
+  out of the island and snaps open into a search bar. Notifications still open
+  by pulling down beside the island, or change it in Settings ▸ Resting pill.
+- Plain black for now. AI answers come next. Code: `search/`, with the motion in
+  `DropMotion.kt` tested frame by frame.

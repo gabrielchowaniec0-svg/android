@@ -169,8 +169,25 @@ A black, iPhone-style pill around the front camera, above every app.
     starts a 5-minute timer. Other choices: 10-minute timer, stopwatch, camera,
     play/pause music, Do Not Disturb, 25-minute Focus, screenshot, glance,
     mini game.
-  - **Pull down** on it and the notification shade opens, as if the island
-    weren't there.
+  - **Pull down** on it to **search** (see below). Pull down beside the island
+    for your notifications. To have the island open notifications too, change
+    Settings ▸ Resting pill ▸ Pull down on it.
+
+**Search from the island**
+- Pull down on the small island. A drop comes out and follows your finger; let
+  go and it opens into a search bar, over any app. A quick flick works too. Let
+  go early and it goes back in.
+- When something's live (music, a timer), the first pull opens it as usual, and
+  a second pull brings out search.
+- It finds apps, contacts and Settings pages, does sums, and understands every
+  Kinetic command (`weather`, `timer 10 min`, `text mom on my way`). The last
+  line always searches the web. Before you type, it shows the last apps you
+  opened from there.
+- The keyboard's Search key runs the command, opens the matching app, or
+  searches the web. For a text or a call, the island asks you first.
+- Tap outside, push the bar up, or press Back to close it.
+- It doesn't open on the lock screen, and never shows apps you've hidden,
+  disguised or locked.
 - The island hides when the phone is sideways (most full-screen
   videos and games). While it's hidden, the volume buttons show Samsung's own
   volume panel, and Kinetic's messages appear as short pop-ups at the bottom.

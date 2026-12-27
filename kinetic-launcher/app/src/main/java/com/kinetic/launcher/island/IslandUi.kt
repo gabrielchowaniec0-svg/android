@@ -444,7 +444,7 @@ fun DynamicIsland(
 
     // The resting pill takes touches too when it has something to do (glance, quick swipes);
     // pulling down on it still opens the notification shade.
-    val idleUsable = !hideResting && (settings.islandGlance || settings.islandSwipeLeft != "off" || settings.islandSwipeRight != "off")
+    val idleUsable = !hideResting && (settings.islandGlance || settings.islandSwipeDown == "search" || settings.islandSwipeLeft != "off" || settings.islandSwipeRight != "off")
     val touchable = mode != IslandMode.Idle || showBubble || idleUsable
     LaunchedEffect(mode) { model.setResting(mode == IslandMode.Idle) }
     LaunchedEffect(touchable) { onTouchable(touchable) }
