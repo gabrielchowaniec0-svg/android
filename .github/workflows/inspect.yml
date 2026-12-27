@@ -1,0 +1,11 @@
+name: inspect
+on: { push: { branches: [tmp/inspect-genai] } }
+jobs:
+  i:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://dl.google.com/android/maven2/com/google/mlkit
+          curl -s $B/genai-prompt/1.0.0/genai-prompt-1.0.0.pom | grep -A3 "<dependency>" 
+          V=$(curl -s $B/genai-common/maven-metadata.xml | grep -o "<release>[^<]*" | cut -c10-); echo common $V
+          for a in prompt:1.0.0 common:$V; do n=genai-${a%%:*}; v=${a##*:}; mkdir $n; curl -s -o $n/a.aar $B/$n/$v/$n-$v.aar; (cd $n; unzip -qo a.aar; cat AndroidManifest.xml META-INF/com/android/build/gradle/aar-metadata.properties proguard.txt 2>/dev/null; for c in $(unzip -l classes.jar | grep -oE "com/google/mlkit/genai/[A-Za-z/]*(common|prompt)/[A-Z][A-Za-z\$]*\.class|com/google/mlkit/genai/[a-z]*/[A-Z][A-Za-z\$]*\.class" | sort -u); do javap -cp classes.jar "$c" 2>/dev/null | grep -v Compiled; done); done
