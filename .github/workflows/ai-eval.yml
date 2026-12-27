@@ -10,9 +10,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/cache@v4
-        with: { path: model, key: gemma4-e2b-2d74ac4 }
+        with: { path: model, key: gemma4-e2b-v2 }
       - run: |
-          mkdir -p model; F=model/m.litertlm; URL=$(grep -A1 'private const val URL' kinetic-launcher/app/src/main/java/com/kinetic/launcher/search/AiModel.kt | grep -o '"[^"]*"' | tr -d '"\n')$(grep -o '2d74ac[^"]*' kinetic-launcher/app/src/main/java/com/kinetic/launcher/search/AiModel.kt); echo "$URL"
-          [ -f $F ] || curl -sSL -o $F "$URL"; stat -c %s $F; sha256sum $F
+          mkdir -p model; F=model/m.litertlm; URL=$(python3 -c "import re;t=open('kinetic-launcher/app/src/main/java/com/kinetic/launcher/search/AiModel.kt').read();print(''.join(re.findall(r'\"([^\"]*)\"',re.search(r'val URL =(.*?)private',t,re.S).group(1))))"); echo "$URL"
+          for u in "https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=5&timespan=3d&query=space%20sourcelang:english" "https://news.google.com/rss/search?q=space&hl=en-US&gl=US&ceid=US:en" "https://www.bing.com/news/search?q=space&format=rss" "https://en.wikinews.org/w/api.php?action=query&list=search&srsearch=space&format=json"; do echo "## $u"; curl -s -m 15 -w '\n[%{http_code} %{time_total}]\n' -A "Kinetic-Launcher" "$u" | head -c 700; echo; sleep 1; done
+          [ -f $F ] || curl -fsSL -o $F "$URL"; stat -c %s $F; sha256sum $F
           mkdir -p ai-eval/src/main/kotlin/k; cp kinetic-launcher/app/src/main/java/com/kinetic/launcher/search/AiTools.kt ai-eval/src/main/kotlin/k/
           cd ai-eval; cp -r ../kinetic-launcher/gradle/wrapper . ; mkdir -p gradle; mv wrapper gradle/; cp ../kinetic-launcher/gradlew .; chmod +x gradlew; ./gradlew -q run --args="$PWD/../model/m.litertlm" 2>&1 | grep -vE "^(I|W|INFO|WARNING)[0-9: ]" | cut -c1-1200

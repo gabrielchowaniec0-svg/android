@@ -260,7 +260,11 @@ class AiTools(
 
         /** HTML to plain words. */
         fun text(html: String): String = html.replace(Regex("(?s)<[^>]+>"), " ")
-            .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#039;", "'").replace("&#39;", "'").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            .replace(Regex("&#(x[0-9a-fA-F]{1,6}|[0-9]{1,7});")) { m ->
+                val n = m.groupValues[1].let { if (it[0] == 'x') it.drop(1).toIntOrNull(16) else it.toIntOrNull() }
+                n?.takeIf { it in 32..0x10FFFF }?.let { String(Character.toChars(it)) } ?: " "
+            }
+            .replace("&nbsp;", " ").replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
             .replace(Regex("\\s+"), " ").trim()
 
         /** News titles come with spaces round the punctuation. */
