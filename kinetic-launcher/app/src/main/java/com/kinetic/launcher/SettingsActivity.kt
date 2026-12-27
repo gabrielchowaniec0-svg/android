@@ -465,6 +465,9 @@ class SettingsActivity : ComponentActivity() {
 
             Section("Resting pill") {
                 SwitchRow("Glance", "Tap or hold the small island for weather, your next event and battery", s.islandGlance, bool(KineticSettings.ISLAND_GLANCE))
+                ChoiceRow("Pull down on it", listOf("search" to "Search", "notifications" to "Notifications"), s.islandSwipeDown) {
+                    KineticSettings.setString(this@SettingsActivity, KineticSettings.ISLAND_SWIPE_DOWN, it)
+                }
                 ChoiceRow("Swipe left on it", com.kinetic.launcher.island.IslandQuick.CHOICES, s.islandSwipeLeft) {
                     KineticSettings.setString(this@SettingsActivity, KineticSettings.ISLAND_SWIPE_LEFT, it)
                 }

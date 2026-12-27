@@ -9,6 +9,7 @@ every island fix and feature reaches both apps.
   scores, the flashlight, glance, quick swipes, flight day, rain in minutes,
   countdowns, one-time codes, the smart clipboard, the drop shelf, Island
   Studio and the mini game.
+- Search from the island (without the Vault, home screen and wallpaper commands).
 - Kinetic's status bar, home bar and volume slider.
 - Focus (the island shows which one is on).
 

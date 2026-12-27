@@ -147,6 +147,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
      * you're in the app playing it, like iOS). Nothing on the screen is read.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        event?.let { search?.onEvent(it) }
         // Smart clipboard: only looks for "Copied" / "Copy" (ClipboardWatch.kt).
         event?.let { clipWatch?.onEvent(it) }
         if (event == null || !::model.isInitialized) return
@@ -214,6 +215,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         sideBarView?.visibility = if (landscape) View.VISIBLE else View.GONE
         SidewaysBar.turned(landscape)
         shelf?.sideways(landscape)
+        if (landscape) search?.close()
         if (!landscape) measureHole()
     }
 
@@ -353,6 +355,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         var downY = 0f
         var pulling = false
         var flipped = false
+        var searching = false
         var lastMoveDy = 0f
         var tracker: android.view.VelocityTracker? = null
         // Small, so a pull is recognised before the system's own swipe can take it.
@@ -378,6 +381,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
                     lastMoveDy = 0f
                     pulling = false
                     flipped = false
+                    searching = false
                     tracker?.recycle()
                     tracker = android.view.VelocityTracker.obtain()
                 }
@@ -385,6 +389,34 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
                 val dx = e.rawX - downX
                 val dy = e.rawY - downY
                 if (e.actionMasked == MotionEvent.ACTION_MOVE) lastMoveDy = dy
+                // Pulling down on the resting pill, or on an already open live activity, brings the
+                // search drop out (IslandSearch). It follows the finger until you let go.
+                if (!searching && !pulling && !flipped && e.actionMasked == MotionEvent.ACTION_MOVE && dy > slop &&
+                    kotlin.math.abs(dy) > kotlin.math.abs(dx) && model.alert.value == null && model.peek.value == null && !model.replying.value &&
+                    (model.resting.value || (model.expanded.value && TorchLive.state.value == null)) && search?.available() == true
+                ) {
+                    searching = true
+                    val cancel = MotionEvent.obtain(screen).apply { action = MotionEvent.ACTION_CANCEL }
+                    v.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                    if (model.expanded.value) model.collapse()
+                    search?.begin()
+                }
+                if (searching) {
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_MOVE -> search?.pull(dy - slop)
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            val cancelled = e.actionMasked == MotionEvent.ACTION_CANCEL
+                            tracker?.computeCurrentVelocity(1000)
+                            search?.release((if (cancelled && dy == 0f) lastMoveDy else dy) - slop, tracker?.yVelocity ?: 0f, cancelled)
+                            tracker?.recycle()
+                            tracker = null
+                            searching = false
+                        }
+                    }
+                    screen.recycle()
+                    return@setOnTouchListener true
+                }
                 // Sideways swipe on a small island: flip to the next live thing (island stacks),
                 // or on the resting pill, run the quick action you picked for that side.
                 if (!pulling && !flipped && e.actionMasked == MotionEvent.ACTION_MOVE && kotlin.math.abs(dx) > 36 * density &&
@@ -466,6 +498,14 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         addSidewaysBar(wm)
         // Drop shelf (Shelf.kt): its drop target sits above the island's touch window.
         shelf = ShelfWindows(this, wm, holeX, holeY).also { it.add() }
+        // Pull-down search. Its window is made a little later, so it doesn't slow the island's start.
+        search = com.kinetic.launcher.search.IslandSearch(this, wm).also { s ->
+            touchParams?.let { a -> if (a.width > 1) s.islandAt(android.graphics.Rect(a.x, a.y, a.x + a.width, a.y + a.height)) }
+            scope.launch {
+                kotlinx.coroutines.delay(4000)
+                if (search === s && KineticSettings.current.islandSwipeDown == "search") s.prepare()
+            }
+        }
         // Started while the phone was sideways: hide straight away (no rotation event comes).
         applyOrientation(resources.configuration)
     }
@@ -473,6 +513,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     /** Moves the touch window over the island ([r] in screen px), or switches it off (null). */
     private fun placeTouchArea(r: android.graphics.Rect?) {
         shelf?.islandAt(r)
+        search?.islandAt(r)
         val tp = touchParams ?: return
         val t = touchView ?: return
         if (r == null || r.isEmpty) {
@@ -574,6 +615,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     private fun removeIsland() {
         shelf?.remove()
         shelf = null
+        search?.remove()
+        search = null
         homeBarView?.let { h -> runCatching { windowManager?.removeView(h) } }
         homeBarView = null
         sideBarView?.let { s -> runCatching { windowManager?.removeView(s) } }
@@ -594,6 +637,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
     private var standBy: com.kinetic.launcher.standby.StandByWatcher? = null
     private var clipWatch: ClipboardWatch? = null
     private var shelf: ShelfWindows? = null
+    private var search: com.kinetic.launcher.search.IslandSearch? = null
 
     companion object {
         @Volatile

@@ -68,6 +68,8 @@ object KineticSettings {
         /** What a sideways swipe on the resting pill does (see IslandQuick for the choices). */
         val islandSwipeLeft: String = "torch",
         val islandSwipeRight: String = "timer5",
+        /** What pulling down on the island does: "search" or "notifications". */
+        val islandSwipeDown: String = "search",
         /** Tap or hold the resting pill for weather, next event and battery. */
         val islandGlance: Boolean = true,
         /** The music bars move to the real sound (needs the microphone permission). */
@@ -177,6 +179,7 @@ object KineticSettings {
     const val ISLAND_GAP = "island_gap_dp"
     const val ISLAND_SWIPE_LEFT = "island_swipe_left"
     const val ISLAND_SWIPE_RIGHT = "island_swipe_right"
+    const val ISLAND_SWIPE_DOWN = "island_swipe_down"
     const val ISLAND_GLANCE = "island_glance"
     const val ISLAND_VISUALIZER = "island_visualizer"
     const val ISLAND_FLIGHT_DAY = "island_flight_day"
@@ -273,6 +276,7 @@ object KineticSettings {
         islandGapDp = p.getInt(ISLAND_GAP, 5),
         islandSwipeLeft = p.getString(ISLAND_SWIPE_LEFT, "torch") ?: "torch",
         islandSwipeRight = p.getString(ISLAND_SWIPE_RIGHT, "timer5") ?: "timer5",
+        islandSwipeDown = p.getString(ISLAND_SWIPE_DOWN, "search") ?: "search",
         islandGlance = p.getBoolean(ISLAND_GLANCE, true),
         islandVisualizer = p.getBoolean(ISLAND_VISUALIZER, true),
         islandFlightDay = p.getBoolean(ISLAND_FLIGHT_DAY, true),
