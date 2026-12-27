@@ -258,13 +258,14 @@ class AiTools(
         val list = (named + found).distinctBy { it.optString("title") }.take(3)
         val first = list.firstOrNull() ?: return "Nothing found for $query. Say you couldn't find it."
         list.take(if (named.isEmpty()) 2 else 1).forEach { onSource("Wikipedia: " + it.optString("title"), it.optString("fullurl")) }
+        val asksWho = Regex("(?i)\\b(who|who's|whos|current|kto)\\b").containsMatchIn(query)
         val facts = runCatching { facts(first.optString("title"), first.optString("fullurl")) }.getOrDefault("")
-        return list.mapIndexed { i, p ->
+        return (if (asksWho && " today is " in facts) list.take(1) else list).mapIndexed { i, p ->
             val words = p.optString("extract").replace('\n', ' ')
             when {
                 i > 0 -> p.optString("title") + ": " + words.take(300)
-                // The name is what was asked for, so it gets the last word too.
-                " today is " in facts -> facts + "About the title: " + words.take(300) + ". So the answer to who it is: " + facts.substringAfter(" today is ").trim()
+                // Asked who it is: just the name, or the model recites what the job is instead.
+                " today is " in facts && asksWho -> facts
                 else -> p.optString("title") + ": " + facts + words.take(1200)
             }
         }.joinToString("\n\n")
