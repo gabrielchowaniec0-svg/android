@@ -135,6 +135,67 @@ class DropMotionTest {
     }
 
     @Test
+    fun thinksAsADropThenOpensAroundTheAnswer() {
+        val m = opened()
+        m.think()
+        m.run(24)
+        assertTrue("a drop again (${m.width})", m.width < 60f)
+        assertTrue(m.dotsShown > 0.8f)
+        m.resize(220f)
+        m.run(5)
+        assertTrue("waits for the answer", m.height < 60f)
+        m.answer()
+        m.run(70)
+        assertEquals(332f, m.width, 1f)
+        assertEquals(220f, m.height, 1f)
+        assertEquals(0f, m.dotsShown, 0.02f)
+        assertFalse(m.step(frame))
+    }
+
+    @Test
+    fun aQuickAnswerDoesntFlicker() {
+        val m = opened()
+        m.think()
+        m.run(2)
+        m.answer()
+        m.run(20)
+        assertTrue("still gathers into a drop first", m.width < 90f)
+        m.run(70)
+        assertEquals(332f, m.width, 1f)
+    }
+
+    @Test
+    fun closesWhileThinking() {
+        val m = opened()
+        m.think()
+        m.run(10)
+        m.close()
+        m.run(60)
+        assertEquals(DropMotion.Phase.Closed, m.phase)
+        assertFalse(m.thinking)
+    }
+
+    @Test
+    fun knowsAQuestion() {
+        for (q in listOf("why is the sky blue", "contrails?  what?", "How do planes fly", "explain jet engines simply")) assertTrue(q, SearchRules.isQuestion(q))
+        for (q in listOf("youtube", "why", "map of poland", "chicago to krakow", "is")) assertFalse(q, SearchRules.isQuestion(q))
+        for (q in listOf("who won the bears game", "what is the weather in krakow", "what's the latest iphone")) assertTrue(q, SearchRules.needsLive(q))
+        assertFalse(SearchRules.needsLive("why do planes leave white lines"))
+        assertEquals(SearchRules.Enter.Ask, SearchRules.enter("why is the sky blue", false, false, false, null, ai = true))
+        assertEquals(SearchRules.Enter.Web, SearchRules.enter("who won the bears game", false, false, false, null, ai = true))
+    }
+
+    @Test
+    fun tidiesAnswers() {
+        assertEquals("Lift\n\u2022 wings\n\u2022 speed", SearchRules.plain("## **Lift**\n* wings\n- `speed`\n"))
+        assertEquals("5 - 3 is 2", SearchRules.plain("5 - 3 is 2"))
+        val long = (1..20).map { "q$it" to "a".repeat(900) }
+        val kept = SearchRules.remember(long)
+        assertEquals("q20", kept.last().first)
+        assertTrue(kept.size in 1..6)
+    }
+
+    @Test
     fun slowFramesLandInTheSamePlace() {
         val a = motion().apply { begin(); pull(80f); repeat(12) { step(1f / 120f) } }
         val b = motion().apply { begin(); pull(80f); repeat(3) { step(1f / 30f) } }

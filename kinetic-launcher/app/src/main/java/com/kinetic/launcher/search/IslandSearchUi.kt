@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -198,6 +199,12 @@ internal fun IslandSearchUi(search: IslandSearch) {
                 } else {
                     drawRoundRect(fill, Offset(centre(i, size.width) - w / 2, top), Size(w, h), CornerRadius(m.radius * d))
                 }
+                val dots = m.dotsShown
+                if (dots > 0.01f) for (n in 0..2) {
+                    // A little wave running through three dots.
+                    val beat = kotlin.math.sin(m.time * 8f - n * 0.9f).coerceAtLeast(0f)
+                    drawCircle(Color.White.copy(alpha = dots * (0.55f + 0.45f * beat)), (2.6f + 1.3f * beat) * d, Offset(centre(i, size.width) + (n - 1) * 10f * d, top + h / 2))
+                }
             },
     ) {
         Box(
@@ -229,7 +236,7 @@ internal fun IslandSearchUi(search: IslandSearch) {
                     val middle = (fullW.toPx() - size.width) / 2
                     translationX = middle + (17.dp.toPx() - middle) * s
                     translationY = (minOf(m.height, DropMotion.BAR) * d - size.height) / 2
-                    alpha = ((m.width - 24f) / 12f).coerceIn(0f, 1f)
+                    alpha = ((m.width - 24f) / 12f).coerceIn(0f, 1f) * (1f - m.dotsShown * 2f).coerceIn(0f, 1f)
                     val k = 0.7f + 0.3f * alpha
                     scaleX = k
                     scaleY = k
@@ -267,7 +274,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
         withContext(Dispatchers.IO) { runCatching { search.apps.refresh() } }
         value++
     }
-    val apps = remember(q, listed) { if (q.isEmpty()) search.apps.recent() else search.apps.find(q) }
+    val apps = remember(q, listed) { if (q.isEmpty()) (if (KineticSettings.current.searchRecents) search.apps.recent() else emptyList()) else search.apps.find(q) }
     val sum = remember(q) { SmartSearch.calculate(q) }
     val command by produceState<Pair<String, KineticCommands.Ready>?>(null, q) {
         val parsed = KineticCommands.parse(q)?.takeIf { !BuildConfig.PULSE_BAR || SearchRules.inPulseBar(it) }
@@ -287,6 +294,30 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
         value = withContext(Dispatchers.IO) { SmartSearch.contacts(context, q, 2) }
     }
     val settings = remember(q) { SmartSearch.matchSettings(q).take(2) }
+
+    // ---- answers from the model on the phone ---------------------------------------------------
+    val ai = search.ai
+    val prefs by KineticSettings.values.collectAsState()
+    val model by AiModel.state.collectAsState()
+    val aiReady = prefs.searchAi && model == AiModel.State.Ready
+    val chatting = ai.turns.isNotEmpty()
+    val question = remember(q) { SearchRules.isQuestion(q) }
+    LaunchedEffect(question, aiReady) { if (question && aiReady && search.typing) ai.warm() }
+
+    // The first question gathers the box back into a drop until the answer starts.
+    // (Later ones stay open, so you don't lose what you were reading.)
+    val first = ai.turns.firstOrNull()?.stage
+    LaunchedEffect(first) {
+        if (first == SearchAi.Stage.Thinking && ai.turns.size == 1) m.think() else m.answer()
+        search.nudge()
+    }
+
+    fun ask() {
+        if (q.isEmpty() || ai.working) return
+        ai.ask(q)
+        text = ""
+        keyboard?.hide()
+    }
 
     fun done(ok: Boolean) {
         if (ok) search.close()
@@ -312,7 +343,9 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
     }
 
     fun enter() {
-        when (SearchRules.enter(q, ready != null, ready?.answer == true, sum != null, apps.firstOrNull()?.label)) {
+        if (chatting) return ask()
+        when (SearchRules.enter(q, ready != null, ready?.answer == true, sum != null, apps.firstOrNull()?.label, aiReady)) {
+            SearchRules.Enter.Ask -> ask()
             SearchRules.Enter.Nothing -> if (q.isNotEmpty()) keyboard?.hide()
             SearchRules.Enter.Command -> ready?.let { run(it, pressed = false) }
             SearchRules.Enter.App -> apps.firstOrNull()?.let { done(search.apps.open(it)) }
@@ -343,7 +376,7 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) Text("Search or ask", color = Grey, fontSize = 17.sp, maxLines = 1)
+                if (text.isEmpty()) Text(if (chatting) "Ask a follow-up" else if (aiReady) "Search or ask" else "Search", color = Grey, fontSize = 17.sp, maxLines = 1)
                 BasicTextField(
                     value = text,
                     onValueChange = { text = it.take(200) },
@@ -363,7 +396,8 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
             }
         }
 
-        val any = apps.isNotEmpty() || q.isNotEmpty()
+        val any = !chatting && (apps.isNotEmpty() || q.isNotEmpty())
+        if (chatting) Chat(search, tickOf, most, onWeb = { done(SmartSearch.webSearch(context, it)) })
         if (any) Column(
             Modifier
                 .fillMaxWidth()
@@ -382,6 +416,13 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Result", sum.replace(",", "")))
                 search.close()
             }
+            if (prefs.searchAi && question) when (val s = model) {
+                AiModel.State.Ready -> if (ready == null) Line("\u2726", q, if (SearchRules.needsLive(q)) "Ask the AI (it doesn't know current news)" else "Ask the AI on your phone", lines = 2) { ask() }
+                AiModel.State.Absent -> Line("\u2726", "Get answers here", "One 2.6 GB download over Wi-Fi, then it works offline", lines = 2, button = "Set up") { AiModel.start(context) }
+                is AiModel.State.Downloading -> Line("\u2726", "Getting the AI ready", if (s.waiting) "Waiting for Wi-Fi \u00B7 ${s.percent}%" else "Downloading \u00B7 ${s.percent}%") {}
+                AiModel.State.Checking -> Line("\u2726", "Getting the AI ready", "Checking the download") {}
+                is AiModel.State.Failed -> Line("\u2726", "The AI isn't set up", s.why, lines = 2, button = "Try again") { AiModel.start(context) }
+            }
             if (apps.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 apps.forEach { a -> key(a.key) { AppIcon(search.apps, a, Modifier.weight(1f)) { done(search.apps.open(a)) } } }
                 repeat(5 - apps.size) { Spacer(Modifier.weight(1f)) }
@@ -392,6 +433,59 @@ private fun Panel(search: IslandSearch, tickOf: () -> Long, onHeight: (Int) -> U
         }
     }
 }
+
+/** The conversation: your questions, the answers as they're written, and what you can do with them. */
+@Composable
+private fun Chat(search: IslandSearch, tickOf: () -> Long, most: androidx.compose.ui.unit.Dp, onWeb: (String) -> Unit) {
+    val m = search.motion
+    val ai = search.ai
+    val context = LocalContext.current
+    val scroll = rememberScrollState()
+    val last = ai.turns.lastOrNull() ?: return
+    // Keep the newest line in view while it's being written, unless you've scrolled up to read.
+    LaunchedEffect(last.answer, last.stage, ai.turns.size) {
+        withFrameNanos { }
+        if (last.stage == SearchAi.Stage.Thinking || scroll.maxValue - scroll.value < 220) scroll.scrollTo(scroll.maxValue)
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = most)
+            .graphicsLayer {
+                tickOf()
+                alpha = ((m.height - DropMotion.BAR - 6f) / 36f).coerceIn(0f, 1f) * ((m.spread - 0.55f) / 0.35f).coerceIn(0f, 1f)
+            }
+            .verticalScroll(scroll)
+            .padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+    ) {
+        ai.turns.forEachIndexed { n, t ->
+            Text(t.question, color = Grey, fontSize = 14.sp, modifier = Modifier.padding(top = if (n == 0) 0.dp else 16.dp, bottom = 4.dp))
+            when (t.stage) {
+                SearchAi.Stage.Thinking -> Text("Thinking", color = Grey, fontSize = 16.sp)
+                SearchAi.Stage.Failed -> Text("I couldn't answer that. Try again, or search the web.", color = Color.White, fontSize = 16.sp, lineHeight = 23.sp)
+                else -> Text(t.answer, color = Color.White, fontSize = 16.sp, lineHeight = 23.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ai.working) {
+                Pill("Stop") { ai.stop() }
+            } else {
+                if (last.answer.isNotEmpty()) Pill("Copy") {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Answer", last.answer))
+                }
+                Pill("Search the web") { onWeb(last.question) }
+                Pill("New") { ai.clear() }
+            }
+        }
+        if (!ai.working) Text("Written on your phone by Gemma 4. It can get things wrong.", color = Grey, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun Pill(label: String, onClick: () -> Unit) = Text(
+    label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+    modifier = Modifier.clip(CircleShape).background(Chip).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+)
 
 private fun allowed(c: Context, p: String) = ContextCompat.checkSelfPermission(c, p) == PackageManager.PERMISSION_GRANTED
 

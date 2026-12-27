@@ -59,6 +59,12 @@ class DropMotion {
     private val w = Spring(REST)
     private val h = Spring(REST)
     private val scrim = Spring(0f)
+    private val dots = Spring(0f)
+    private var thoughtAt = 0f
+
+    /** Shrunk back to a drop while the answer is on its way. */
+    var thinking = false
+        private set
     private val queue = ArrayList<Pair<Float, () -> Unit>>()
     private var clock = 0f
 
@@ -69,7 +75,7 @@ class DropMotion {
         if (phase == Phase.Closed) y.snap(home)
         if (phase == Phase.Open) {
             y.to(hang, 420f, 0.9f)
-            w.to(fullWidth, 300f, 0.9f)
+            if (!thinking) w.to(fullWidth, 300f, 0.9f)
         }
     }
 
@@ -91,6 +97,10 @@ class DropMotion {
             val out = y.x - home
             return 30f * ((out - 1f) / 16f).coerceIn(0f, 1f) * (1 - ((out - 33f) / 32f).coerceIn(0f, 1f))
         }
+
+    /** The three thinking dots, 0..1, and the time that makes them pulse. */
+    val dotsShown get() = dots.x.coerceIn(0f, 1f)
+    val time get() = clock
 
     /** How dark the screen behind gets, 0..1. */
     val dim get() = scrim.x.coerceIn(0f, 1f)
@@ -158,12 +168,38 @@ class DropMotion {
         val to = height.coerceAtLeast(BAR)
         if (abs(to - openHeight) < 0.5f) return
         openHeight = to
-        if (phase == Phase.Open) h.to(to, 320f, 0.86f)
+        if (phase == Phase.Open && !thinking) h.to(to, 320f, 0.86f)
+    }
+
+    /** A question is being answered: gather back into a drop. */
+    fun think() {
+        if (phase != Phase.Open || thinking) return
+        thinking = true
+        thoughtAt = clock
+        w.to(50f, 420f, 0.82f)
+        h.to(50f, 420f, 0.82f)
+        dots.to(1f, 160f, 1f)
+    }
+
+    /** The answer is here: open up around it (never so soon that it just flickers). */
+    fun answer() {
+        if (!thinking) return
+        after((0.55f - (clock - thoughtAt)).coerceAtLeast(0f)) {
+            if (!thinking) return@after
+            thinking = false
+            dots.to(0f, 900f, 1f)
+            if (phase == Phase.Open) {
+                w.to(fullWidth, 300f, 0.76f)
+                h.to(openHeight, 260f, 0.8f)
+            }
+        }
     }
 
     fun close() {
         if (phase == Phase.Closed || phase == Phase.Closing) return
         if (phase == Phase.Pulling) return goHome()
+        thinking = false
+        dots.to(0f, 900f, 1f)
         phase = Phase.Closing
         queue.clear()
         scrim.to(0f, 120f, 1f)
@@ -189,6 +225,8 @@ class DropMotion {
         phase = Phase.Closed
         armed = false
         openHeight = BAR
+        thinking = false
+        dots.snap(0f)
         y.snap(home)
         w.snap(REST)
         h.snap(REST)
@@ -213,9 +251,10 @@ class DropMotion {
             w.step(dt / n)
             h.step(dt / n)
             scrim.step(dt / n)
+            dots.step(dt / n)
         }
         if (phase == Phase.Closed) return false
-        return queue.isNotEmpty() || !(y.still && w.still && h.still && abs(scrim.x - scrim.target) < 0.005f)
+        return thinking || queue.isNotEmpty() || !(y.still && w.still && h.still && abs(scrim.x - scrim.target) < 0.005f)
     }
 
     companion object {

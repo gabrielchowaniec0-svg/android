@@ -463,6 +463,35 @@ class SettingsActivity : ComponentActivity() {
                 LinkRow("My teams", s.myTeams.ifBlank { "Live scores for every game · tap to pick your teams" }, on = s.myTeams.isNotBlank()) { editTeams() }
             }
 
+            Section("Search") {
+                val model by com.kinetic.launcher.search.AiModel.state.collectAsState()
+                LaunchedEffect(Unit) { com.kinetic.launcher.search.AiModel.refresh(this@SettingsActivity) }
+                SwitchRow("AI answers", "Ask a question in the island's search and an AI on your phone answers it. Your questions never leave the phone", s.searchAi, bool(KineticSettings.SEARCH_AI))
+                LinkRow(
+                    "AI model",
+                    when (val m = model) {
+                        com.kinetic.launcher.search.AiModel.State.Absent -> "Not downloaded \u00B7 tap to get it (2.6 GB, Wi-Fi only)"
+                        is com.kinetic.launcher.search.AiModel.State.Downloading -> (if (m.waiting) "Waiting for Wi-Fi" else "Downloading") + " \u00B7 ${m.percent}% \u00B7 tap to cancel"
+                        com.kinetic.launcher.search.AiModel.State.Checking -> "Checking the download"
+                        com.kinetic.launcher.search.AiModel.State.Ready -> "Gemma 4 E2B is ready \u00B7 tap to delete it and free 2.6 GB"
+                        is com.kinetic.launcher.search.AiModel.State.Failed -> m.why + " \u00B7 tap to try again"
+                    },
+                    on = model == com.kinetic.launcher.search.AiModel.State.Ready,
+                ) {
+                    val remove = when (model) {
+                        is com.kinetic.launcher.search.AiModel.State.Downloading -> "Cancel the download?"
+                        com.kinetic.launcher.search.AiModel.State.Ready -> "Delete the AI model?"
+                        else -> null
+                    }
+                    if (remove == null) com.kinetic.launcher.search.AiModel.start(this@SettingsActivity)
+                    else android.app.AlertDialog.Builder(this@SettingsActivity).setTitle(remove)
+                        .setMessage("You can download it again any time.")
+                        .setPositiveButton(if (remove.startsWith("Cancel")) "Stop download" else "Delete") { _, _ -> com.kinetic.launcher.search.AiModel.remove(this@SettingsActivity) }
+                        .setNegativeButton("Keep it", null).show()
+                }
+                SwitchRow("Recent apps", "Show the last apps you opened from search before you type", s.searchRecents, bool(KineticSettings.SEARCH_RECENTS))
+            }
+
             Section("Resting pill") {
                 SwitchRow("Glance", "Tap or hold the small island for weather, your next event and battery", s.islandGlance, bool(KineticSettings.ISLAND_GLANCE))
                 ChoiceRow("Pull down on it", listOf("search" to "Search", "notifications" to "Notifications"), s.islandSwipeDown) {
@@ -750,6 +779,7 @@ private val SECTION_ICONS = mapOf(
     "Updates" to "download",
     "Personalise" to "person",
     "Flights" to "plane",
+    "Search" to "search",
     "Privacy" to "shield",
     "Dynamic Island" to "island",
     "What shows in the island" to "notifications",

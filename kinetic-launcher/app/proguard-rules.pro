@@ -16,3 +16,6 @@
 -dontwarn com.google.api.client.http.**
 -dontwarn org.joda.time.**
 -dontwarn com.google.crypto.tink.**
+
+# LiteRT-LM (search answers): its native code finds these classes by name.
+-keep class com.google.ai.edge.litertlm.** { *; }
