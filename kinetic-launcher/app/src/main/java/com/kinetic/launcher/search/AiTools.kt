@@ -261,7 +261,12 @@ class AiTools(
         val facts = runCatching { facts(first.optString("title"), first.optString("fullurl")) }.getOrDefault("")
         return list.mapIndexed { i, p ->
             val words = p.optString("extract").replace('\n', ' ')
-            p.optString("title") + ": " + (if (i == 0) facts else "") + words.take(if (i == 0) 1200 else 300)
+            when {
+                i > 0 -> p.optString("title") + ": " + words.take(300)
+                // The name is what was asked for, so it gets the last word too.
+                " today is " in facts -> facts + "About the title: " + words.take(300) + ". So the answer to who it is: " + facts.substringAfter(" today is ").trim()
+                else -> p.optString("title") + ": " + facts + words.take(1200)
+            }
         }.joinToString("\n\n")
     }
 

@@ -21,7 +21,7 @@ fun main(args: Array<String>) = runBlocking {
   for ((t, a) in listOf("search_web" to "pope", "get_news" to "nfl", "get_news" to "space")) {
     raw.fresh(); println("-- $t($a)\n" + raw.all.first { it.name == t }.call("{\"x\":\"$a\"}").take(650)) }
   val e = Engine(EngineConfig(modelPath = args[0], backend = Backend.CPU(), maxNumTokens = 4096, cacheDir = "/tmp")); e.initialize(); println("== ENGINE OK")
-  val qs = listOf(listOf("who is the pope"), listOf("who's the pope right now"), listOf("who is the mayor of chicago"), listOf("chicago bears news"), listOf("nhl news"), listOf("any space news"), listOf("what's the weather this weekend"), listOf("how old is robert lewandowski"), listOf("what's my week look like"), listOf("when is the next leap year"), listOf("who was the first person on the moon"), listOf("how do i tie a tie"), listOf("czy jutro b\u0119dzie pada\u0107 \u015Bnieg w krakowie"))
+  val qs = listOf(listOf("who is the pope"), listOf("who is the pope", "how old is he?"), listOf("who is the president of poland"), listOf("who is the king of england"), listOf("what does the pope do"), listOf("czy jutro b\u0119dzie pada\u0107 \u015Bnieg w krakowie"), listOf("who is the ceo of united airlines"))
   for (net in listOf(true, false)) for (conv in if (net) qs else listOf(listOf("what is the weather in paris"), listOf("what is the time in tokyo"), listOf("who won the world cup in 2022"))) {
     val tools = AiTools(phone, ::get, net, onStatus = { println("   [$it]") }, onSource = { t, _ -> println("   src $t") })
     val c = e.createConversation(ConversationConfig(systemInstruction = Contents.of(AiTools.instructions(phone.now(), "Chicago", net)),
