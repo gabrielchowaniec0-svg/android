@@ -188,6 +188,19 @@ A black, iPhone-style pill around the front camera, above every app.
 - Tap outside, push the bar up, or press Back to close it.
 - It doesn't open on the lock screen, and never shows apps you've hidden,
   disguised or locked.
+- **AI answers:** ask a question ("why do planes leave white lines") and press
+  Search. The box gathers into a drop with three dots while it thinks, then
+  opens around the answer. Type again to ask a follow-up, or use Copy, Search
+  the web, or New.
+  - The first time, tap **Set up** (or Settings ▸ Search ▸ AI model). It
+    downloads Google's open Gemma 4 E2B model once: 2.6 GB, over Wi-Fi only.
+    You need about 3.2 GB free. After that it works offline, and your questions
+    stay on the phone.
+  - It's a small model: it can be wrong, and it doesn't know the news, scores,
+    prices or the weather. Questions like those go to the web instead.
+  - The first answer after a while takes a few extra seconds while the model
+    loads. It lets go of the memory 90 seconds after you stop asking.
+  - Settings ▸ Search turns answers off or deletes the model.
 - The island hides when the phone is sideways (most full-screen
   videos and games). While it's hidden, the volume buttons show Samsung's own
   volume panel, and Kinetic's messages appear as short pop-ups at the bottom.

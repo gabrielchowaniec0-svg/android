@@ -966,3 +966,13 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
   by pulling down beside the island, or change it in Settings ▸ Resting pill.
 - Plain black for now. AI answers come next. Code: `search/`, with the motion in
   `DropMotion.kt` tested frame by frame.
+
+### AI answers in island search (Kinetic and Pulse Bar)
+- Questions are answered on the phone by Gemma 4 E2B (Apache 2.0) through
+  LiteRT-LM. Gemini Nano was the first plan, but Google's terms for using it in
+  other apps are 18+, and rule out apps under-18s are likely to use.
+- The model runs in its own process (`:ai`), so running out of memory can't take
+  the island or home screen down. It tries the graphics chip, then the processor.
+- `AiModel.kt` downloads one fixed version and checks its fingerprint.
+- Kotlin went from 2.1.21 to 2.3.0. LiteRT-LM stays at 0.19 until the Android
+  Gradle plugin is updated.

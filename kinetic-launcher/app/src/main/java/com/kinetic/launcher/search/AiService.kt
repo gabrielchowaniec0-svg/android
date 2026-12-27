@@ -47,6 +47,9 @@ class AiService : Service() {
     @Volatile
     private var current = 0
 
+    @Volatile
+    private var running = 0
+
     private val inbox = Messenger(Handler(Looper.getMainLooper()) { m ->
         val back = m.replyTo
         val b = m.data
@@ -70,6 +73,7 @@ class AiService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (running == 0) worked()
         // The quickest and surest way to free everything the model held.
         android.os.Process.killProcess(android.os.Process.myPid())
     }
@@ -80,15 +84,15 @@ class AiService : Service() {
     private fun load(): Engine {
         engine?.let { return it }
         val path = AiModel.file(this)?.takeIf { it.exists() }?.path ?: error("no model")
-        // If the graphics chip takes the process down twice, stop trying it.
+        // If the graphics chip takes the process down three times in a row, stop trying it.
         val crashes = prefs().getInt("gpu_tries", 0)
-        if (crashes < 2) {
+        if (crashes < GPU_TRIES) {
             prefs().edit().putInt("gpu_tries", crashes + 1).commit()
             runCatching { start(path, Backend.GPU()) }
                 .onSuccess { return it.also { e -> engine = e } }
                 .onFailure {
                     DiagLog.w("ai", "graphics chip didn't work: ${it.message}")
-                    prefs().edit().putInt("gpu_tries", 2).commit()
+                    prefs().edit().putInt("gpu_tries", GPU_OFF).commit()
                 }
         }
         return start(path, Backend.CPU()).also { engine = it }
@@ -104,6 +108,7 @@ class AiService : Service() {
         val question = b.getString("question").orEmpty()
         val a = JSONArray(b.getString("history") ?: "[]")
         val history = (0 until a.length()).map { i -> a.getJSONArray(i).let { it.getString(0) to it.getString(1) } }
+        running++
         fun send(what: Int, text: String) {
             runCatching { back?.send(Note.obtain(null, what, id, 0).apply { data = Bundle().apply { putString("text", text) } }) }
         }
@@ -133,7 +138,7 @@ class AiService : Service() {
                 }
             }
             // It got all the way through an answer, so this way of running it is fine.
-            if (prefs().getInt("gpu_tries", 0) == 1) prefs().edit().putInt("gpu_tries", 0).commit()
+            worked()
             if (current == id) said = history + (question to out.toString()) else forget()
             send(DONE, out.toString())
         } catch (t: Throwable) {
@@ -142,7 +147,14 @@ class AiService : Service() {
                 DiagLog.e("ai", "no answer", t)
                 send(if (out.isEmpty()) FAIL else DONE, out.toString())
             }
+        } finally {
+            running--
         }
+    }
+
+    /** Nothing crashed: forget earlier tries. */
+    private fun worked() {
+        if (engine != null && prefs().getInt("gpu_tries", 0) in 1..GPU_TRIES) prefs().edit().putInt("gpu_tries", 0).commit()
     }
 
     /** Stopped half-way: start clean next time. */
@@ -153,6 +165,8 @@ class AiService : Service() {
     }
 
     companion object {
+        private const val GPU_TRIES = 3
+        private const val GPU_OFF = 99
         const val WARM = 1
         const val ASK = 2
         const val STOP = 3

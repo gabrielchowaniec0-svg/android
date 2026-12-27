@@ -120,8 +120,8 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
     // Flights: reads and redraws boarding pass barcodes, on the phone.
     implementation("com.google.zxing:core:3.5.3")
-    // Search answers: runs the Gemma model on the phone.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
+    // Search answers: runs the Gemma model on the phone. (0.20 and up need a newer Android Gradle plugin.)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.0")
     // Secure video (records straight into the Vault).
     implementation("androidx.camera:camera-video:1.4.2")
 
