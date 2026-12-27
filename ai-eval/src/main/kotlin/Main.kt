@@ -18,11 +18,11 @@ val phone = object : AiTools.Phone {
 }
 fun main(args: Array<String>) = runBlocking {
   println("== RAW TOOLS"); val raw = AiTools(phone, ::get, true, onSource = { t, u -> println("   src $t | $u") })
-  for ((t, a) in listOf("get_time" to "Krakow", "get_time" to "Tokyo", "get_weather" to "Paris, Texas", "get_news" to "top", "get_news" to "space", "get_news" to "Chicago Bears", "get_news" to "united airlines", "search_web" to "tallest building in Poland", "read_page" to "https://www.bbc.com/news")) {
-    raw.fresh(); println("-- $t($a)\n" + raw.all.first { it.name == t }.call("{\"x\":\"$a\"}").take(900)) }
+  for ((t, a) in listOf("search_web" to "pope", "search_web" to "when did chopin die", "search_web" to "president of poland", "search_web" to "united airlines ceo", "get_news" to "space", "get_news" to "poland", "get_news" to "chicago bears", "get_news" to "boeing", "get_news" to "sports", "get_news" to "krakow")) {
+    raw.fresh(); println("-- $t($a)\n" + raw.all.first { it.name == t }.call("{\"x\":\"$a\"}").take(650)) }
   val e = Engine(EngineConfig(modelPath = args[0], backend = Backend.CPU(), maxNumTokens = 4096, cacheDir = "/tmp")); e.initialize(); println("== ENGINE OK")
-  val qs = listOf(listOf("who is the pope"), listOf("who is the president of poland"), listOf("any news about space"), listOf("latest news about poland"), listOf("will it snow in chicago this week"), listOf("do i need an umbrella tomorrow"),
-    listOf("what do i have tomorrow", "look up what a dentist does on the web"), listOf("summarize https://en.wikipedia.org/wiki/Winglet"), listOf("how far is the moon"), listOf("explain how jet engines work simply"), listOf("kto napisa\u0142 pana tadeusza"), listOf("what is 15% of 80"), listOf("what year did chopin die", "how old was he?"), listOf("hello how are you"), listOf("tell me a joke about planes"))
+  val qs = listOf(listOf("who is the pope"), listOf("who is the president of poland"), listOf("who is the ceo of united airlines"), listOf("what year did chopin die", "how old was he?"), listOf("how old is taylor swift"), listOf("how tall is the willis tower", "when was it built?"),
+    listOf("any news about space"), listOf("latest news about poland"), listOf("chicago bears news"), listOf("what's new with boeing"), listOf("what is happening in the news today"), listOf("kto napisa\u0142 pana tadeusza"), listOf("who invented the telephone"), listOf("what is the population of chicago"), listOf("who won the world cup in 2022"), listOf("what is a winglet"), listOf("who is the prime minister of canada"))
   for (net in listOf(true, false)) for (conv in if (net) qs else listOf(listOf("what is the weather in paris"), listOf("what is the time in tokyo"), listOf("who won the world cup in 2022"))) {
     val tools = AiTools(phone, ::get, net, onStatus = { println("   [$it]") }, onSource = { t, _ -> println("   src $t") })
     val c = e.createConversation(ConversationConfig(systemInstruction = Contents.of(AiTools.instructions(phone.now(), "Chicago", net)),
