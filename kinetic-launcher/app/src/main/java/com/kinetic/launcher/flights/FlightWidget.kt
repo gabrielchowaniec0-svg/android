@@ -56,7 +56,6 @@ class FlightWidget : AppWidgetProvider() {
 
         /** Redraws every Flights widget (after a change, and now and then so "Today" stays right). */
         fun refresh(context: Context) {
-            if (BuildConfig.PULSE_BAR) return
             runCatching {
                 val m = AppWidgetManager.getInstance(context) ?: return
                 m.getAppWidgetIds(ComponentName(context, FlightWidget::class.java)).forEach { draw(context, m, it) }

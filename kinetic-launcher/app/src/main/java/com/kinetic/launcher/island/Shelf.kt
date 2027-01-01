@@ -324,7 +324,7 @@ class ShelfDropActivity : Activity() {
             runOnUiThread {
                 runCatching { perms?.release() }
                 if (ok > 0) IslandBus.say("⬚", if (ok == 1) "Kept on the shelf" else "$ok things kept on the shelf")
-                else if (failed > 0) IslandBus.tell(app, "✕", "That app didn't let Kinetic keep it")
+                else if (failed > 0) IslandBus.tell(app, "✕", "That app didn't let ${com.kinetic.launcher.APP_NAME} keep it")
                 finish()
                 @Suppress("DEPRECATION")
                 overridePendingTransition(0, 0)

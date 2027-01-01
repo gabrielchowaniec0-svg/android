@@ -64,11 +64,10 @@ object SearchRules {
     fun inPulseBar(p: Parsed): Boolean = when (p) {
         is Parsed.Act -> p.action !in setOf(
             Assistant.Action.SecureScreenshot, Assistant.Action.SecureVideo, Assistant.Action.Vault,
-            Assistant.Action.KineticSettings, Assistant.Action.Wallpaper,
         )
-        is Parsed.Note, is Parsed.Chain, Parsed.Planes -> false
+        is Parsed.Note -> false
         is Parsed.Three -> p.cmd !is Commands3.Cmd.ListNotes && p.cmd !is Commands3.Cmd.RemoveNote &&
-            (p.cmd as? Commands3.Cmd.Tool)?.which !in setOf("planes", "help", "flights", "boardingpass")
+            (p.cmd as? Commands3.Cmd.Tool)?.which != "help"
         else -> true
     }
 }

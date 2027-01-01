@@ -54,33 +54,9 @@ object Updater {
         _state.value = State.Checking
         val result = withContext(Dispatchers.IO) {
             try {
-                val conn = (URL(LATEST).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 15_000
-                    setRequestProperty("Accept", "application/vnd.github+json")
-                }
-                if (conn.responseCode == 404) {
-                    // Nothing published yet: GitHub skips releases until the signing key secret is added.
-                    return@withContext State.Failed("No builds on GitHub yet — finish the one-time setup in docs/UPDATES.md")
-                }
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(body)
-                val code = json.optString("tag_name").substringAfterLast('-').toLongOrNull() ?: return@withContext State.UpToDate
-                val assets = json.optJSONArray("assets")
-                var url: String? = null
-                var size = 0L
-                if (assets != null) for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    // Each release carries both apps; take this one's ("Kinetic-…" or "PulseBar-…").
-                    val prefix = if (BuildConfig.PULSE_BAR) "PulseBar-" else "Kinetic-"
-                    if (a.optString("name").startsWith(prefix) && a.optString("name").endsWith(".apk")) {
-                        url = a.optString("browser_download_url")
-                        size = a.optLong("size")
-                        break
-                    }
-                }
-                val release = Release(code, json.optString("name", "Kinetic"), json.optString("body"), url ?: return@withContext State.UpToDate, size)
-                if (code > installedCode(context)) State.Available(release) else State.UpToDate
+                // Each release can carry both apps; take this one's ("Kinetic-…" or "PulseBar-…").
+                val release = latest(if (BuildConfig.PULSE_BAR) "PulseBar-" else "Kinetic-") ?: return@withContext State.UpToDate
+                if (release.code > installedCode(context)) State.Available(release) else State.UpToDate
             } catch (e: Exception) {
                 State.Failed(if (Net.online()) "Couldn't reach GitHub" else "You're offline. Try again when you have signal")
             }
@@ -88,6 +64,40 @@ object Updater {
         prefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
         _state.value = result
         return result
+    }
+
+    /** The newest build on GitHub of the app whose file name starts with [prefix]. */
+    private fun latest(prefix: String): Release? {
+        val conn = (URL(LATEST).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/vnd.github+json")
+        }
+        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        val code = json.optString("tag_name").substringAfterLast('-').toLongOrNull() ?: return null
+        val assets = json.optJSONArray("assets") ?: return null
+        for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            val name = a.optString("name")
+            if (name.startsWith(prefix) && name.endsWith(".apk")) {
+                return Release(code, json.optString("name"), json.optString("body"), a.optString("browser_download_url"), a.optLong("size"))
+            }
+        }
+        return null
+    }
+
+    /** From Kinetic: downloads and installs Pulse Bar, so you can move over to it. */
+    suspend fun installPulseBar(context: Context) {
+        if (!canInstall(context)) {
+            openInstallPermission(context)
+            return
+        }
+        val release = withContext(Dispatchers.IO) { runCatching { latest("PulseBar-") }.getOrNull() }
+        if (release == null) {
+            _state.value = State.Failed(if (Net.online()) "Couldn't reach GitHub" else "You're offline. Try again when you have signal")
+            return
+        }
+        downloadAndInstall(context, release, com.kinetic.launcher.move.MoveRules.PULSE_BAR)
     }
 
     /** True once Kinetic may install updates (Android's "Install unknown apps" switch). */
@@ -101,7 +111,7 @@ object Updater {
     }
 
     /** Downloads the APK and hands it to Android's installer (it asks you to confirm). */
-    suspend fun downloadAndInstall(context: Context, release: Release) {
+    suspend fun downloadAndInstall(context: Context, release: Release, app: String = context.packageName) {
         if (!canInstall(context)) {
             openInstallPermission(context)
             return
@@ -117,7 +127,7 @@ object Updater {
             try {
                 val dir = File(context.cacheDir, "updates").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
-                val out = File(dir, "Kinetic-${release.code}.apk")
+                val out = File(dir, "update-${release.code}.apk")
                 var url = URL(release.apkUrl)
                 // Timeouts so a dropped connection fails instead of hanging forever.
                 fun open(u: URL) = (u.openConnection() as HttpURLConnection).apply {
@@ -166,7 +176,7 @@ object Updater {
             try {
                 val installer = context.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                    setAppPackageName(context.packageName)
+                    setAppPackageName(app)
                     setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
                 val id = installer.createSession(params)
@@ -185,6 +195,10 @@ object Updater {
         }
     }
 
+    internal fun done() {
+        _state.value = State.Idle
+    }
+
     internal fun reportFailure(message: String) {
         _state.value = State.Failed(message)
     }
@@ -199,7 +213,8 @@ class UpdateResultReceiver : BroadcastReceiver() {
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
             }
-            PackageInstaller.STATUS_SUCCESS -> Unit // Kinetic restarts on the new version.
+            // After its own update the app restarts; this is for Pulse Bar installed from Kinetic.
+            PackageInstaller.STATUS_SUCCESS -> Updater.done()
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                 Updater.reportFailure(

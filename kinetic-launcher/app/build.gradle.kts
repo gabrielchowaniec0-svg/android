@@ -66,8 +66,8 @@ android {
 
     // Two apps from the same code:
     //  - kinetic:  the full launcher (home screen, Vault, wallpaper, island…).
-    //  - pulsebar: "Pulse Bar", the island on its own, for any home screen. No Vault,
-    //              home screen or wallpaper (see src/pulsebar/AndroidManifest.xml).
+    //  - pulsebar: "Pulse Bar", the main app: island, wallpapers, flights and StandBy, for any
+    //              home screen. No Vault or home screen (see src/pulsebar/AndroidManifest.xml).
     flavorDimensions += "product"
     productFlavors {
         create("kinetic") {

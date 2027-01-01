@@ -1,4 +1,10 @@
-# Kinetic Launcher
+# Pulse Bar and Kinetic
+
+**Pulse Bar** is the main app: the island, living wallpapers and flights, for any home
+screen. See [`docs/PULSE_BAR.md`](docs/PULSE_BAR.md), which also covers moving from Kinetic.
+Both apps are built from this folder.
+
+## Kinetic Launcher
 
 Custom Android launcher for the Galaxy S25 Ultra in Kotlin, Jetpack Compose and AGSL.
 

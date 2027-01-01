@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,8 @@ object AiModel {
 
     private fun dir(c: Context): File? = c.getExternalFilesDir("ai")
     fun file(c: Context): File? = dir(c)?.let { File(it, NAME) }
+    /** The whole model, if it's here. */
+    fun complete(c: Context): File? = file(c)?.takeIf { it.length() == BYTES }
     private fun part(c: Context): File? = dir(c)?.let { File(it, "$NAME.part") }
     private fun prefs(c: Context) = c.getSharedPreferences("ai_model", Context.MODE_PRIVATE)
     private fun manager(c: Context) = c.getSystemService(DownloadManager::class.java)
@@ -59,6 +62,8 @@ object AiModel {
             }
             val id = prefs(c).getLong("download", -1L)
             if (id == -1L) {
+                // A copy from Kinetic that was cut off half-way.
+                part(c)?.delete()
                 if (_state.value !is State.Failed) _state.value = State.Absent
                 return@launch
             }
@@ -93,6 +98,48 @@ object AiModel {
         _state.value = State.Downloading(0, false)
         watch?.cancel()
         watch = scope.launch { follow(c, id) }
+    }
+
+    /** Copies the model from Kinetic instead of downloading it again, and checks it the same way. */
+    fun copyFrom(context: Context, from: Uri) {
+        val c = context.applicationContext
+        val s = _state.value
+        if (s is State.Downloading || s == State.Checking || s == State.Ready) return
+        val to = part(c)
+        val room = runCatching { StatFs(dir(c)!!.path).availableBytes }.getOrDefault(0L)
+        if (to == null || room < BYTES + 600_000_000L) {
+            _state.value = State.Failed("Needs about 3.2 GB of free space")
+            return
+        }
+        _state.value = State.Downloading(0, false)
+        watch?.cancel()
+        watch = scope.launch {
+            try {
+                c.contentResolver.openInputStream(from)!!.use { i ->
+                    to.outputStream().use { o ->
+                        val buf = ByteArray(1 shl 20)
+                        var done = 0L
+                        while (true) {
+                            ensureActive()
+                            val n = i.read(buf)
+                            if (n < 0) break
+                            o.write(buf, 0, n)
+                            done += n
+                            _state.value = State.Downloading((done * 100 / BYTES).toInt().coerceIn(0, 100), false)
+                        }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                to.delete()
+                throw e
+            } catch (e: Exception) {
+                DiagLog.e("ai", "couldn't copy the model", e)
+                to.delete()
+                _state.value = State.Failed("Couldn't copy it from Kinetic")
+                return@launch
+            }
+            finish(c)
+        }
     }
 
     /** Stops a download, or removes the model to get the space back. */

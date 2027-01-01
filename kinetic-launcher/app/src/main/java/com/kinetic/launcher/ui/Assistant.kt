@@ -222,7 +222,7 @@ object Assistant {
         }
         Action.Bluetooth -> Ready("ᛒ", "Bluetooth", "Bluetooth settings", "Open") { ctx -> start(ctx, Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
         Action.PhoneSettings -> Ready("⚙", "Settings", "Phone settings", "Open") { ctx -> start(ctx, Intent(Settings.ACTION_SETTINGS)) }
-        Action.KineticSettings -> Ready("⚙", "Kinetic settings", "Island, wallpaper, Vault, S Pen…", "Open") { ctx ->
+        Action.KineticSettings -> Ready("⚙", "${com.kinetic.launcher.APP_NAME} settings", if (com.kinetic.launcher.BuildConfig.PULSE_BAR) "Island, wallpaper, flights…" else "Island, wallpaper, Vault, S Pen…", "Open") { ctx ->
             start(ctx, Intent(ctx, com.kinetic.launcher.SettingsActivity::class.java))
         }
         Action.Focus -> Ready("☾", "Focus", "Sleep, School, Gaming…", "Open") { ctx -> com.kinetic.launcher.FocusActivity.open(ctx); true }
@@ -387,7 +387,7 @@ object Assistant {
     private val STOP = setOf("my", "the", "a", "an", "next", "appointment", "appt", "meeting", "event", "with", "at", "for", "is", "in", "on", "of", "to")
 
     private fun calendar(context: Context, what: String?): Ready {
-        if (!has(context, Manifest.permission.READ_CALENDAR)) return allow("📅", if (what == null) "What's next" else "When's ${what}", "Allow calendar so Kinetic can look", Manifest.permission.READ_CALENDAR)
+        if (!has(context, Manifest.permission.READ_CALENDAR)) return allow("📅", if (what == null) "What's next" else "When's ${what}", "Allow calendar so ${com.kinetic.launcher.APP_NAME} can look", Manifest.permission.READ_CALENDAR)
         val now = System.currentTimeMillis()
         val b = CalendarContract.Instances.CONTENT_URI.buildUpon()
         ContentUris.appendId(b, now)
@@ -639,7 +639,7 @@ object Assistant {
     }
 
     private fun birthday(context: Context, nameRaw: String): Ready {
-        if (!has(context, Manifest.permission.READ_CONTACTS)) return allow("🎂", "Birthday", "Allow contacts so Kinetic can look", Manifest.permission.READ_CONTACTS)
+        if (!has(context, Manifest.permission.READ_CONTACTS)) return allow("🎂", "Birthday", "Allow contacts so ${com.kinetic.launcher.APP_NAME} can look", Manifest.permission.READ_CONTACTS)
         val name = nameRaw.removePrefix("my ").trim()
         var found: Pair<String, String>? = null
         runCatching {
