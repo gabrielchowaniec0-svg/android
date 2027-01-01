@@ -16,7 +16,7 @@ object MoveRules {
     private val STAYS = setOf(
         "locked_apps", "secure_screenshot", "intruder_photo",
         "focus_active", "focus_auto", "focus_prev_filter", "focus_dim",
-        "island_wanted", "island_off_told",
+        "island_wanted", "island_off_told", "snooze_until",
     )
 
     fun moves(key: String) = key !in STAYS && !key.startsWith("vault")

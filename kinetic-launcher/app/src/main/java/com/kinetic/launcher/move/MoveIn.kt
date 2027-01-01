@@ -83,6 +83,8 @@ object MoveIn {
         Countdowns.reload(c)
         runCatching { FocusScheduler.scheduleNext(c) }
         runCatching { FocusTriggers.registerPlaces(c) }
+        // Alarms belong to the app that set them, so Pulse Bar sets its own.
+        runCatching { com.kinetic.launcher.ui.Homework.rescheduleAll(c) }
 
         // The AI model is big, so it follows on its own (Search shows how far it is).
         val model = what.getLong("model") > 0 && AiModel.complete(c) == null
