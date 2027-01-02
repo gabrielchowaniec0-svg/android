@@ -995,3 +995,8 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - Releases are now called "Pulse Bar build N" (tag `pulsebar-N`) and still carry both
   files. To retire Kinetic later, take it out of `release.yml`.
 - The build check fails if Pulse Bar ever contains the Vault.
+
+### Island icons and their motion
+- `island/IslandGlyphData.kt` has the outlines, `GlyphMotion.kt` the timing (plain
+  maths, tested) and `IslandGlyphs.kt` draws them: handset, padlock, bell, speaker,
+  headphones, play and skip.
