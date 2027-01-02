@@ -995,7 +995,7 @@ private fun BubbleContent(which: Activity, m: MediaInfo?, t: NotificationHub.Tim
         Activity.Live -> livesNow.firstOrNull()?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
         Activity.Live2 -> livesNow.getOrNull(1)?.let { l -> com.kinetic.launcher.ui.icons.BadgeText(l.icon, color = Color(l.accent), fontSize = 13.sp, maxLines = 1) }
         Activity.Torch -> TorchGlyph(torchNow?.on == true, Modifier.size(s * 0.42f, s * 0.6f))
-        Activity.Call -> PhoneGlyph(Green, Modifier.size(s * 0.5f))
+        Activity.Call -> HandsetGlyph(Green, Modifier.size(s * 0.5f))
         Activity.Trip -> tripNow?.icon?.let { bmp ->
             val img = remember(bmp) { bmp.asImageBitmap() }
             Image(img, null, contentScale = ContentScale.Crop, modifier = Modifier.size(s - 8.dp).clip(CircleShape))
@@ -1062,7 +1062,7 @@ private fun CallCompact(call: NotificationHub.CallInfo) {
     val s = LocalPill.current
     CompactSplit(
         leading = {
-            PhoneGlyph(Green, Modifier.size(s * 0.45f))
+            HandsetGlyph(Green, Modifier.size(s * 0.45f), settle = true)
             Spacer(Modifier.width(5.dp))
             Text(callTime(call), color = Green, fontSize = compactSp(), fontWeight = FontWeight.SemiBold, style = Tabular, maxLines = 1)
         },
@@ -1140,7 +1140,7 @@ private fun AlertContent(alert: IslandAlert, onAsk: (Boolean) -> Unit = {}) {
         is IslandAlert.CaptureMenu -> CaptureMenuCard { onAsk(false) }
         is IslandAlert.Game -> IslandGame(topRoom = s)
         is IslandAlert.Lock -> CompactSplit(
-            leading = { LockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
+            leading = { PadlockGlyph(open = alert.open, modifier = Modifier.size(s * 0.55f)) },
             trailing = {},
         )
         is IslandAlert.Scan -> Box(
@@ -1249,31 +1249,6 @@ private fun LevelContent(alert: IslandAlert.Level) {
             val bar = size.height
             drawRoundRect(Color.White.copy(alpha = 0.2f), Offset.Zero, Size(size.width, bar), CornerRadius(bar / 2))
             drawRoundRect(color, Offset.Zero, Size(size.width * shown.coerceIn(0f, 1f), bar), CornerRadius(bar / 2))
-        }
-    }
-}
-
-@Composable
-private fun SpeakerGlyph(color: Color, percent: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val body = Path().apply {
-            moveTo(w * 0.08f, h * 0.36f)
-            lineTo(w * 0.28f, h * 0.36f)
-            lineTo(w * 0.52f, h * 0.14f)
-            lineTo(w * 0.52f, h * 0.86f)
-            lineTo(w * 0.28f, h * 0.64f)
-            lineTo(w * 0.08f, h * 0.64f)
-            close()
-        }
-        drawPath(body, color)
-        val stroke = Stroke(width = w * 0.08f, cap = StrokeCap.Round)
-        if (percent > 0) drawArc(color, -45f, 90f, false, Offset(w * 0.36f, h * 0.3f), Size(w * 0.36f, h * 0.4f), style = stroke)
-        if (percent > 50) drawArc(color, -50f, 100f, false, Offset(w * 0.3f, h * 0.12f), Size(w * 0.62f, h * 0.76f), style = stroke)
-        if (percent == 0) {
-            drawLine(color, Offset(w * 0.66f, h * 0.36f), Offset(w * 0.94f, h * 0.64f), w * 0.08f, StrokeCap.Round)
-            drawLine(color, Offset(w * 0.94f, h * 0.36f), Offset(w * 0.66f, h * 0.64f), w * 0.08f, StrokeCap.Round)
         }
     }
 }
@@ -1461,11 +1436,8 @@ private fun FaceScanGlyph(success: Boolean, failed: Boolean = false, modifier: M
     // Didn't work: a quick side-to-side shake, like iPhone.
     val shake = remember { Animatable(0f) }
     LaunchedEffect(failed) {
-        if (failed) {
-            for (x in listOf(1f, -1f, 0.7f, -0.7f, 0.35f, 0f)) shake.animateTo(x, tween(55))
-        } else {
-            shake.snapTo(0f)
-        }
+        shake.snapTo(0f)
+        if (failed) shake.animateTo(1f, tween(ShakeMotion.MS, easing = LinearEasing))
     }
     val t = rememberInfiniteTransition(label = "scan")
     val turn by t.animateFloat(-22f, 22f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "turn")
@@ -1477,7 +1449,7 @@ private fun FaceScanGlyph(success: Boolean, failed: Boolean = false, modifier: M
     Canvas(
         modifier.graphicsLayer {
             rotationY = if (success || failed) 0f else turn
-            translationX = shake.value * 5f * density
+            translationX = ShakeMotion.offset(shake.value) * 5f * density
             cameraDistance = 12f * density
         }
     ) {
@@ -1925,65 +1897,6 @@ private fun TimerGlyph(color: Color, modifier: Modifier) = Canvas(modifier) {
     drawLine(color, center, Offset(s * 0.72f, center.y), strokeWidth = stroke, cap = StrokeCap.Round)
 }
 
-/** A padlock; when [open] the shackle lifts and swings open, like iOS after Face ID. */
-@Composable
-private fun LockGlyph(open: Boolean, modifier: Modifier) {
-    // Opening: the shackle pops straight up out of the body, then slides over to the
-    // right so it hangs off the side (no hinge). Locking plays it backwards and snaps shut.
-    val lift = remember { Animatable(if (open) 0f else 1f) }
-    val slide = remember { Animatable(if (open) 0f else 1f) }
-    LaunchedEffect(open) {
-        if (open) {
-            lift.snapTo(0f)
-            slide.snapTo(0f)
-            delay(110)
-            lift.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 620f))
-            slide.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 340f))
-        } else {
-            lift.snapTo(1f)
-            slide.snapTo(1f)
-            delay(90)
-            slide.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 420f))
-            lift.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 900f))
-        }
-    }
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val bodyTop = h * 0.46f
-        val bodyL = w * 0.12f
-        val bodyW = w * 0.76f
-        val stroke = w * 0.14f
-        // Shackle: an upside-down U, legs sunk into the body when closed.
-        val legL = w * 0.29f
-        val legR = w * 0.71f
-        val arcTop = h * 0.05f
-        val up = h * 0.17f * lift.value
-        val dx = w * 0.30f * slide.value
-        val path = Path().apply {
-            val r = (legR - legL) / 2f
-            moveTo(legL + dx, bodyTop + stroke * 0.6f - up)
-            lineTo(legL + dx, arcTop + r - up)
-            arcTo(Rect(legL + dx, arcTop - up, legR + dx, arcTop + 2 * r - up), 180f, 180f, false)
-            // Once it has slid off, the right leg hangs a little shorter (it's outside the body).
-            lineTo(legR + dx, bodyTop + stroke * 0.6f - up - h * 0.08f * slide.value)
-        }
-        drawPath(path, Color.White, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawRoundRect(Color.White, Offset(bodyL, bodyTop), Size(bodyW, h - bodyTop), CornerRadius(w * 0.14f))
-    }
-}
-
-/** Over-ear headphones. */
-@Composable
-private fun HeadphonesGlyph(modifier: Modifier) = Canvas(modifier) {
-    val w = size.width
-    val h = size.height
-    val st = w * 0.13f
-    drawArc(Color.White, 180f, 180f, false, Offset(w * 0.1f, h * 0.08f), Size(w * 0.8f, h * 0.9f), style = Stroke(st, cap = StrokeCap.Round))
-    drawRoundRect(Color.White, Offset(w * 0.02f, h * 0.52f), Size(w * 0.24f, h * 0.44f), CornerRadius(w * 0.08f))
-    drawRoundRect(Color.White, Offset(w * 0.74f, h * 0.52f), Size(w * 0.24f, h * 0.44f), CornerRadius(w * 0.08f))
-}
-
 @Composable
 private fun CrossGlyph(modifier: Modifier) = Canvas(modifier) {
     val st = size.minDimension * 0.18f
@@ -2079,8 +1992,8 @@ private fun CallExpanded(call: NotificationHub.CallInfo, model: IslandModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 when (glyph) {
-                    "end" -> PhoneGlyph(Color.White, Modifier.size(22.dp), hangUp = true)
-                    "answer" -> PhoneGlyph(Color.White, Modifier.size(22.dp))
+                    "end" -> HandsetGlyph(Color.White, Modifier.size(22.dp), down = true)
+                    "answer" -> HandsetGlyph(Color.White, Modifier.size(22.dp), ringing = call.incoming)
                     else -> Text(title.take(1).uppercase(), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -2167,81 +2080,10 @@ private fun ControlButton(onClick: () -> Unit, content: @Composable () -> Unit) 
 }
 
 @Composable
-private fun PlayGlyph(modifier: Modifier) = Canvas(modifier) {
-    val p = Path().apply {
-        moveTo(size.width * 0.18f, 0f)
-        lineTo(size.width, size.height / 2)
-        lineTo(size.width * 0.18f, size.height)
-        close()
-    }
-    drawPath(p, Color.White)
-}
-
-@Composable
 private fun PauseGlyph(modifier: Modifier) = Canvas(modifier) {
     val bw = size.width * 0.3f
     drawRoundRect(Color.White, Offset(size.width * 0.12f, 0f), Size(bw, size.height), CornerRadius(bw / 4))
     drawRoundRect(Color.White, Offset(size.width * 0.58f, 0f), Size(bw, size.height), CornerRadius(bw / 4))
-}
-
-@Composable
-private fun SkipGlyph(forward: Boolean, modifier: Modifier) = Canvas(modifier) {
-    fun DrawScope.tri(x: Float, w: Float) {
-        val p = Path().apply {
-            moveTo(x, 0f)
-            lineTo(x + w, size.height / 2)
-            lineTo(x, size.height)
-            close()
-        }
-        drawPath(p, Color.White)
-    }
-    val half = size.width / 2
-    if (forward) {
-        tri(0f, half)
-        tri(half, half)
-    } else {
-        rotate(180f) {
-            tri(0f, half)
-            tri(half, half)
-        }
-    }
-}
-
-/** A phone handset; [hangUp] turns it sideways like the red end-call button. */
-@Composable
-private fun PhoneGlyph(color: Color, modifier: Modifier, hangUp: Boolean = false) = Canvas(modifier) {
-    val s = size.minDimension
-    rotate(if (hangUp) 135f else 0f) {
-        val stroke = s * 0.24f
-        val inset = stroke / 2 + s * 0.08f
-        drawArc(
-            color = color,
-            startAngle = 100f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(s - inset * 2, s - inset * 2),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
-    }
-}
-
-@Composable
-private fun BellGlyph(color: Color, slashed: Boolean, modifier: Modifier) = Canvas(modifier) {
-    val w = size.width
-    val h = size.height
-    val bell = Path().apply {
-        moveTo(w * 0.15f, h * 0.75f)
-        cubicTo(w * 0.25f, h * 0.6f, w * 0.2f, h * 0.12f, w * 0.5f, h * 0.1f)
-        cubicTo(w * 0.8f, h * 0.12f, w * 0.75f, h * 0.6f, w * 0.85f, h * 0.75f)
-        close()
-    }
-    drawPath(bell, color)
-    drawCircle(color, radius = w * 0.1f, center = Offset(w * 0.5f, h * 0.86f))
-    if (slashed) {
-        drawLine(Color.Black, Offset(w * 0.05f, h * 0.05f), Offset(w * 0.95f, h * 0.95f), strokeWidth = w * 0.22f)
-        drawLine(color, Offset(w * 0.08f, h * 0.08f), Offset(w * 0.92f, h * 0.92f), strokeWidth = w * 0.1f, cap = StrokeCap.Round)
-    }
 }
 
 @Composable
