@@ -260,7 +260,7 @@ class StandByActivity : ComponentActivity(), SensorEventListener {
             Spacer(Modifier.width(30.dp))
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 if (events.isEmpty()) {
-                    Text(if (hasCalendarAccess()) "Nothing coming up" else "Ask Kinetic \"what's next\" once to allow calendar", color = soft, fontSize = 16.sp)
+                    Text(if (hasCalendarAccess()) "Nothing coming up" else "Ask ${com.kinetic.launcher.APP_NAME} \"what's next\" once to allow calendar", color = soft, fontSize = 16.sp)
                 }
                 events.forEach { (title, whenText) ->
                     Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

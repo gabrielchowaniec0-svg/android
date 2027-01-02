@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Pulse Bar: the island on its own. Everything here changes Kinetic's manifest for
-    this app only: no home screen, no Vault, no wallpaper, no shortcuts; its settings
-    screen is what opens from the app list.
+    Pulse Bar: the island, wallpapers and flights, for any home screen. Everything here
+    changes the shared manifest for this app only: no home screen and no Vault; its
+    settings screen is what opens from the app list.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -31,19 +31,9 @@
         <!-- Not part of Pulse Bar. -->
         <activity android:name=".vault.VaultActivity" tools:node="remove" />
         <activity android:name=".vault.SecureVideoActivity" tools:node="remove" />
-        <activity android:name=".WallpaperStudioActivity" tools:node="remove" />
-        <activity android:name=".standby.StandByActivity" tools:node="remove" />
-        <service android:name="com.kinetic.wallpaper.FluidWallpaperService" tools:node="remove" />
-        <activity android:name=".flights.FlightsActivity" tools:node="remove" />
-        <activity android:name=".flights.PassActivity" tools:node="remove" />
-        <receiver android:name=".flights.FlightWidget" tools:node="remove" />
-        <service android:name=".flights.PassTileService" tools:node="remove" />
-        <activity-alias android:name=".shortcut.Flights" tools:node="remove" />
         <activity-alias android:name=".shortcut.Settings" tools:node="remove" />
         <activity-alias android:name=".shortcut.Vault" tools:node="remove" />
         <activity-alias android:name=".shortcut.Focus" tools:node="remove" />
         <activity-alias android:name=".shortcut.Commands" tools:node="remove" />
-        <activity-alias android:name=".shortcut.PlaneSpotter" tools:node="remove" />
-        <activity-alias android:name=".shortcut.Wallpaper" tools:node="remove" />
     </application>
 </manifest>

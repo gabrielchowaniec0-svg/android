@@ -30,3 +30,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleKineticDebug :app:assembleKineticRelease :app:assemblePulsebarDebug :app:assemblePulsebarRelease --stacktrace
+      - name: Pulse Bar has the wallpaper and flights, and never the Vault
+        run: |
+          M=$(find app/build/intermediates -path '*pulsebarRelease*' -name AndroidManifest.xml | grep merged_manifest | head -n 1)
+          K=$(find app/build/intermediates -path '*kineticRelease*' -name AndroidManifest.xml | grep merged_manifest | head -n 1)
+          echo "$M"; echo "$K"
+          for want in FluidWallpaperService WallpaperStudioActivity FlightsActivity FlightWidget PassTileService StandByActivity; do grep -q "$want\"" "$M" || { echo "missing $want"; exit 1; }; done
+          if grep -E "VaultActivity|SecureVideoActivity|MoveProvider|shortcut.Vault" "$M"; then echo "Kinetic-only parts ended up in Pulse Bar"; exit 1; fi
+          grep -q MoveProvider "$K"

@@ -79,6 +79,19 @@ object FlightStore {
         return name
     }
 
+    /** From Kinetic: [list] joins the flights that are here already (the same flight isn't added twice). */
+    fun bringIn(context: Context, list: List<Flight>) {
+        synchronized(this) {
+            val new = list.map { it.id }.toSet()
+            write(context, load(context).filter { it.id !in new } + list)
+        }
+        FlightWidget.refresh(context)
+    }
+
+    fun bringPicture(context: Context, name: String, from: java.io.InputStream) {
+        File(dir(context), name).outputStream().use { from.copyTo(it) }
+    }
+
     fun pictureFile(context: Context, name: String): File? =
         if (name.isEmpty() || '/' in name) null else File(dir(context), name).takeIf { it.exists() }
 

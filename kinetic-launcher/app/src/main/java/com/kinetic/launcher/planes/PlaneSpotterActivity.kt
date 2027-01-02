@@ -344,7 +344,7 @@ class PlaneSpotterActivity : ComponentActivity(), SensorEventListener {
         Column {
             Text(
                 when {
-                    !locOk -> "Allow location so Kinetic knows which planes are near you"
+                    !locOk -> "Allow location so ${com.kinetic.launcher.APP_NAME} knows which planes are near you"
                     !located -> "Finding where you are…"
                     sky.isEmpty() -> "No planes in the air nearby right now"
                     else -> "Point at a plane"

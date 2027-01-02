@@ -126,7 +126,7 @@ class SettingsActivity : ComponentActivity() {
             .setItems(items) { _, i ->
                 val s = shapes[i]
                 textDialog(
-                    "${glyph[s]} $s", "Type any Kinetic command, e.g. \"call mom\", \"open spotify\", \"camera\". Leave empty to turn it off.",
+                    "${glyph[s]} $s", "Type any $APP_NAME command, e.g. \"call mom\", \"open spotify\", \"camera\". Leave empty to turn it off.",
                     "call mom", com.kinetic.launcher.pen.PenShapes.command(this, s),
                 ) { com.kinetic.launcher.pen.PenShapes.setCommand(this, s, it) }
             }
@@ -325,11 +325,18 @@ class SettingsActivity : ComponentActivity() {
                 ) { DynamicIslandService.openSettings(this@SettingsActivity) }
             }
 
+            // ---- moving from Kinetic to Pulse Bar ------------------------------------------------
+            if (PB) {
+                if (remember(tick) { com.kinetic.launcher.move.MoveIn.kineticInstalled(this@SettingsActivity) }) Section("Move from Kinetic") { MoveRows(tick) }
+            } else {
+                Section("Pulse Bar") { PulseBarRow(tick) }
+            }
+
             // ---- updates ------------------------------------------------------------------------
             Section("Updates") { UpdatesSection() }
 
             // ---- focus & wallpaper ------------------------------------------------------------
-            if (!PB) Section("Personalise") {
+            Section("Personalise") {
                 val focus by FocusModes.active.collectAsState()
                 LinkRow("Focus", focus?.let { "${it.name} is on" } ?: "Sleep, School, Gaming… silence and calm things down", on = focus != null) {
                     FocusActivity.open(this@SettingsActivity)
@@ -337,10 +344,14 @@ class SettingsActivity : ComponentActivity() {
                 LinkRow("Wallpaper", "Styles, colours, speed, grain and detail", on = true) {
                     startActivity(Intent(this@SettingsActivity, WallpaperStudioActivity::class.java))
                 }
+                if (PB) {
+                    SwitchRow("StandBy", "Charging and turned sideways: a big clock, photos or calendar (red at night)", s.standBy, bool(KineticSettings.STANDBY))
+                    SwitchRow("Haptics", "Little vibrations for the island", s.haptics, bool(KineticSettings.HAPTICS))
+                }
             }
 
             // ---- privacy ------------------------------------------------------------------
-            if (!PB) Section("Flights") {
+            Section("Flights") {
                 val flights by com.kinetic.launcher.flights.FlightStore.all.collectAsState()
                 LaunchedEffect(Unit) { com.kinetic.launcher.flights.FlightStore.load(this@SettingsActivity) }
                 LinkRow(
@@ -355,6 +366,9 @@ class SettingsActivity : ComponentActivity() {
                 ) { on ->
                     KineticSettings.setBoolean(this@SettingsActivity, KineticSettings.FLIGHTS_ON_LOCK, on)
                     com.kinetic.launcher.flights.FlightWidget.refresh(this@SettingsActivity)
+                }
+                if (PB) LinkRow("Plane spotter", "Point the camera at a plane to see its flight", on = true) {
+                    startActivity(Intent(this@SettingsActivity, com.kinetic.launcher.planes.PlaneSpotterActivity::class.java))
                 }
             }
 
@@ -425,7 +439,7 @@ class SettingsActivity : ComponentActivity() {
                 SwitchRow("Progress bars", "Downloads, uploads and other progress show in the island", s.islandProgress, bool(KineticSettings.ISLAND_PROGRESS))
                 SwitchRow(
                     "Screenshot preview",
-                    if (com.kinetic.launcher.island.ScreenshotPreview.hasAccess(this@SettingsActivity)) "After a screenshot, a preview drops from the island with Edit, Share and Vault"
+                    if (com.kinetic.launcher.island.ScreenshotPreview.hasAccess(this@SettingsActivity)) "After a screenshot, a preview drops from the island with Edit${if (PB) " and Share" else ", Share and Vault"}"
                     else "Tap to allow photo access (needed to see new screenshots)",
                     s.islandScreenshots,
                 ) { on ->
@@ -452,7 +466,7 @@ class SettingsActivity : ComponentActivity() {
                 SwitchRow(
                     "Music bars follow the beat",
                     if (com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity)) "The bars next to the album art move to the real sound"
-                    else "Tap to allow: Android files this under the microphone, but Kinetic only reads what the phone is playing",
+                    else "Tap to allow: Android files this under the microphone, but $APP_NAME only reads what the phone is playing",
                     s.islandVisualizer && com.kinetic.launcher.island.AudioPulse.allowed(this@SettingsActivity),
                 ) { on ->
                     KineticSettings.setBoolean(this@SettingsActivity, KineticSettings.ISLAND_VISUALIZER, on)
@@ -528,13 +542,13 @@ class SettingsActivity : ComponentActivity() {
             }
 
             Section("Status bar, home bar & buttons") {
-                SwitchRow("Kinetic status bar", "Kinetic's own time, battery and signal around the island. Hide Samsung's first: Good Lock → QuickStar", s.statusBar, bool(KineticSettings.STATUS_BAR))
+                SwitchRow("$APP_NAME status bar", "Its own time, battery and signal around the island. Hide Samsung's first: Good Lock → QuickStar", s.statusBar, bool(KineticSettings.STATUS_BAR))
                 if (s.statusBar) ChoiceRow(
                     "Status bar text",
                     listOf("auto" to "Auto", "light" to "White", "dark" to "Black"),
                     s.statusBarTint,
                 ) { KineticSettings.setString(this@SettingsActivity, KineticSettings.STATUS_BAR_TINT, it) }
-                SwitchRow("Kinetic home bar", "Kinetic's own bar at the bottom that glows with music, calls and Focus. Hide Samsung's first: Good Lock → NavStar", s.homeBar, bool(KineticSettings.HOME_BAR))
+                SwitchRow("$APP_NAME home bar", "Its own bar at the bottom that glows with music, calls and Focus. Hide Samsung's first: Good Lock → NavStar", s.homeBar, bool(KineticSettings.HOME_BAR))
                 SwitchRow("Volume slider", "Volume buttons show a slider in the island instead of One UI's", s.islandVolume, bool(KineticSettings.ISLAND_VOLUME))
                 if (s.islandVolume) ChoiceRow(
                     "Volume buttons change",
@@ -579,9 +593,9 @@ class SettingsActivity : ComponentActivity() {
                     s.pageTransition,
                 ) { KineticSettings.setString(this@SettingsActivity, KineticSettings.PAGE_TRANSITION, it) }
             }
-            if (!PB) Section("Gestures") {
-                SwitchRow("Double-tap to lock", "Double-tap empty wallpaper to turn the screen off (needs the Dynamic Island switch)", s.doubleTapLock, bool(KineticSettings.DOUBLE_TAP_LOCK))
-                SwitchRow("Multi-finger shortcuts", "Two fingers down: Focus · three-finger tap: search & Commands", s.multiFinger, bool(KineticSettings.MULTI_FINGER))
+            Section("Gestures") {
+                if (!PB) SwitchRow("Double-tap to lock", "Double-tap empty wallpaper to turn the screen off (needs the Dynamic Island switch)", s.doubleTapLock, bool(KineticSettings.DOUBLE_TAP_LOCK))
+                if (!PB) SwitchRow("Multi-finger shortcuts", "Two fingers down: Focus · three-finger tap: search & Commands", s.multiFinger, bool(KineticSettings.MULTI_FINGER))
                 ChoiceRow(
                     "Shake to…",
                     listOf("off" to "Off", "flashlight" to "Flashlight", "camera" to "Camera", "search" to "Search", "focus" to "Focus", "app" to "An app…"),
@@ -600,18 +614,18 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- wallpaper ----------------------------------------------------------------
-            if (!PB) Section("Wallpaper reactions") {
+            Section("Wallpaper reactions") {
                 SwitchRow("Music glow", "Ribbons pick up the album's colours while music plays", s.wpMusicGlow, bool(WallpaperSignals.KEY_MUSIC_GLOW))
                 SwitchRow("Unlock ripple", "A wave spreads from the middle when you unlock", s.wpUnlockRipple, bool(WallpaperSignals.KEY_UNLOCK_RIPPLE))
-                SwitchRow("App ripples", "Opening an app ripples out from its icon", s.wpAppRipples, bool(WallpaperSignals.KEY_APP_RIPPLES))
+                if (!PB) SwitchRow("App ripples", "Opening an app ripples out from its icon", s.wpAppRipples, bool(WallpaperSignals.KEY_APP_RIPPLES))
                 SwitchRow("Notification pulse", "A soft pulse from the top when something arrives", s.wpNotificationPulse, bool(WallpaperSignals.KEY_NOTIFICATION_PULSE))
                 SwitchRow("Charging wave", "A green wave rises when you plug in", s.wpChargingWave, bool(WallpaperSignals.KEY_CHARGING_WAVE))
                 SwitchRow("Calm on low battery", "Slower and dimmer below 20% or in Battery Saver", s.wpBatteryCalm, bool(WallpaperSignals.KEY_BATTERY_CALM))
-                SwitchRow("Icons ride the waves", "Home icons hop as a ripple passes them", s.wpIconWave, bool(WallpaperSignals.KEY_ICON_WAVE))
+                if (!PB) SwitchRow("Icons ride the waves", "Home icons hop as a ripple passes them", s.wpIconWave, bool(WallpaperSignals.KEY_ICON_WAVE))
             }
 
             // ---- living wallpaper ---------------------------------------------------------
-            if (!PB) Section("Living wallpaper") {
+            Section("Living wallpaper") {
                 SwitchRow(
                     "Rain when it's raining",
                     if (LivingWallpaper.hasLocation(this@SettingsActivity)) "Streaks fall and colours cool when it rains where you are"
@@ -638,7 +652,10 @@ class SettingsActivity : ComponentActivity() {
             }
 
             // ---- S Pen ---------------------------------------------------------------------
-            if (!PB) Section("S Pen") {
+            if (PB) Section("Commands") {
+                LinkRow("Command chains", "One name in search runs several commands", on = false) { editChains() }
+                LinkRow("Shortcuts", "Short words for long commands (\u201Cm\u201D → call mom)", on = false) { editShortcuts() }
+            } else Section("S Pen") {
                 SwitchRow("Write on the home screen", "Write \"mom\", \"timer 10 min\" or an app's name anywhere with the S Pen", s.penInk, bool(KineticSettings.PEN_INK))
                 LinkRow("Shapes", "Draw a heart, circle, check, star or triangle to run a command", on = false) { editShapes() }
                 LinkRow("All commands", "Everything you can write, with Try buttons", on = false) { startActivity(Intent(this@SettingsActivity, com.kinetic.launcher.ui.HelpActivity::class.java)) }
@@ -657,7 +674,7 @@ class SettingsActivity : ComponentActivity() {
                     "Balanced draws the wallpaper at 30 fps while nothing on it moves, and at your screen's full rate when you touch it or it reacts. It always follows your screen's refresh rate and resolution. Power saving mode also pauses the plane look-ups and the status bar's colour checks.",
                     color = Subtle, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                LinkRow("Report a problem", "Makes one file with Kinetic's log (crashes, errors) and settings to send. Nothing is sent by itself.", on = false) {
+                LinkRow("Report a problem", "Makes one file with $APP_NAME's log (crashes, errors) and settings to send. Nothing is sent by itself.", on = false) {
                     ProblemReport.send(this@SettingsActivity)
                 }
             }
@@ -672,6 +689,79 @@ class SettingsActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** In Kinetic: gets Pulse Bar, or opens it. */
+@Composable
+private fun SettingsActivity.PulseBarRow(tick: Int) {
+    val scope = rememberCoroutineScope()
+    val state by Updater.state.collectAsState()
+    val open = remember(tick, state) { packageManager.getLaunchIntentForPackage(com.kinetic.launcher.move.MoveRules.PULSE_BAR) }
+    LinkRow(
+        "Move to Pulse Bar",
+        when {
+            open != null -> "Installed. Open it to bring your settings, flights and AI model over"
+            state is Updater.State.Downloading -> "Downloading\u2026"
+            state is Updater.State.Installing -> "Confirm Android's prompt"
+            else -> "The island, wallpapers and flights in one app, for any home screen. Tap to install"
+        },
+        on = open != null,
+    ) {
+        if (open != null) startActivity(open)
+        else if (state !is Updater.State.Downloading && state !is Updater.State.Installing) scope.launch { Updater.installPulseBar(this@PulseBarRow) }
+    }
+}
+
+/** In Pulse Bar while Kinetic is still on the phone: copy everything, set the wallpaper, delete Kinetic. */
+@Composable
+private fun SettingsActivity.MoveRows(tick: Int) {
+    val move by com.kinetic.launcher.move.MoveIn.state.collectAsState()
+    val model by com.kinetic.launcher.search.AiModel.state.collectAsState()
+    val moved = remember(tick, move) { com.kinetic.launcher.move.MoveIn.moved(this) }
+    val copyingModel = model is com.kinetic.launcher.search.AiModel.State.Downloading || model == com.kinetic.launcher.search.AiModel.State.Checking
+    LinkRow(
+        "1. Bring everything over",
+        when (val m = move) {
+            com.kinetic.launcher.move.MoveIn.State.Copying -> "Copying\u2026"
+            is com.kinetic.launcher.move.MoveIn.State.Failed -> m.why
+            else -> when {
+                !moved -> "Settings, wallpaper look, Focus, countdowns, flights, boarding passes and the AI model"
+                copyingModel -> "Done. The AI model is still copying" + ((model as? com.kinetic.launcher.search.AiModel.State.Downloading)?.let { ": ${it.percent}%" } ?: "")
+                else -> "Done. Tap to copy again"
+            }
+        },
+        on = moved,
+    ) {
+        android.app.AlertDialog.Builder(this).setTitle("Bring everything over?")
+            .setMessage("Pulse Bar's settings are replaced with Kinetic's. Kinetic itself isn't changed.\n\nThe Vault doesn't move: Pulse Bar doesn't have one.")
+            .setPositiveButton("Bring over") { _, _ -> com.kinetic.launcher.move.MoveIn.start(this) }
+            .setNegativeButton("Cancel", null).show()
+    }
+    val wallpaper = remember(tick) { android.app.WallpaperManager.getInstance(this).wallpaperInfo?.packageName == packageName }
+    LinkRow("2. Set the wallpaper", if (wallpaper) "Done" else "Choose Pulse Bar's wallpaper: the same looks as Kinetic's", on = wallpaper) {
+        startActivity(Intent(this, WallpaperStudioActivity::class.java))
+    }
+    LinkRow(
+        "3. Delete Kinetic",
+        if (moved && !copyingModel) "When the switches under Setup are on too" else "After step 1 has finished",
+        on = false,
+    ) {
+        if (!moved || copyingModel) {
+            android.widget.Toast.makeText(this, "Finish step 1 first", android.widget.Toast.LENGTH_SHORT).show()
+            return@LinkRow
+        }
+        val vault = com.kinetic.launcher.move.MoveIn.vaultMayHaveThings(this)
+        val d = android.app.AlertDialog.Builder(this).setTitle("Delete Kinetic?")
+            .setPositiveButton("Delete Kinetic") { _, _ -> com.kinetic.launcher.move.MoveIn.deleteKinetic(this) }
+            .setNegativeButton("Cancel", null)
+        if (vault) {
+            d.setMessage("Photos and videos in Kinetic's Vault are deleted with it, for good. First open the Vault and use Move to gallery on everything you want to keep.\n\nKinetic's home screen and its S Pen writing go too.")
+                .setNeutralButton("Open the Vault") { _, _ -> com.kinetic.launcher.move.MoveIn.openVault(this) }
+        } else {
+            d.setMessage("Kinetic's home screen and its S Pen writing go too. Your phone goes back to its own home screen.")
+        }
+        d.show()
     }
 }
 
@@ -697,7 +787,7 @@ private fun SettingsActivity.UpdatesSection() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Kinetic updates", color = Color.White, fontSize = 16.sp)
+            Text("$APP_NAME updates", color = Color.White, fontSize = 16.sp)
             Text(subtitle, color = Subtle, fontSize = 13.sp)
         }
         if (action != null) {
@@ -731,7 +821,7 @@ private fun SettingsActivity.UpdatesSection() {
     }
     if (!Updater.canInstall(this)) {
         Text(
-            "First time: allow Kinetic to install updates ›",
+            "First time: allow $APP_NAME to install updates ›",
             color = Accent,
             fontSize = 13.sp,
             modifier = Modifier.clickable { Updater.openInstallPermission(this) }.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -792,6 +882,9 @@ private val SECTION_ICONS = mapOf(
     "Living wallpaper" to "wallpaper",
     "S Pen" to "pencil",
     "Battery & help" to "help",
+    "Commands" to "search",
+    "Move from Kinetic" to "download",
+    "Pulse Bar" to "island",
 )
 
 /** What's typed in the settings search box. */
@@ -918,5 +1011,5 @@ private fun LinkRow(title: String, subtitle: String, on: Boolean, onClick: () ->
     }
 }
 
-/** This is Pulse Bar (the island on its own): Kinetic's home screen, Vault and wallpaper settings stay hidden. */
+/** This is Pulse Bar (the island on its own): Kinetic's home screen and Vault settings stay hidden. */
 private val PB = BuildConfig.PULSE_BAR

@@ -35,7 +35,7 @@ class PermissionActivity : ComponentActivity() {
                 }
                 IslandBus.tell(this, "⚙", "Android blocked ${nameOf(kind)}. Allow it under Permissions, then try again")
             }
-            else -> IslandBus.tell(this, "✕", "Not allowed. Kinetic can't do that without ${nameOf(kind)}")
+            else -> IslandBus.tell(this, "✕", "Not allowed. ${com.kinetic.launcher.APP_NAME} can't do that without ${nameOf(kind)}")
         }
         finish()
     }
@@ -61,7 +61,7 @@ class PermissionActivity : ComponentActivity() {
 
     private fun openPage(i: Intent) {
         runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        IslandBus.say("⚙", "Switch Kinetic on, then try again")
+        IslandBus.say("⚙", "Switch ${com.kinetic.launcher.APP_NAME} on, then try again")
         finish()
     }
 

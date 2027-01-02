@@ -97,8 +97,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         com.kinetic.wallpaper.DiagLog.i("island", "connected")
         instance = this
         shake = ShakeDetector(this).also { it.start() }
-        // StandBy is part of Kinetic's home screen, not Pulse Bar.
-        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR) standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
+        standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
         // Pulse Bar has no Vault, so no secure screenshot gesture.
         secureShot = if (com.kinetic.launcher.BuildConfig.PULSE_BAR) null else SecureScreenshot(
             this, scope,
@@ -165,9 +164,16 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         // window, pop-ups and dialogs don't (they used to hide the playing song's island).
         if (!event.isFullScreen) return
         model.setForeground(pkg)
+        // StandBy only opens from home; Pulse Bar goes by your phone's own home screen.
+        if (com.kinetic.launcher.BuildConfig.PULSE_BAR) com.kinetic.launcher.MainActivity.homeVisible = pkg == homeApp()
         // Focus app triggers (e.g. Gaming while a game is open).
         com.kinetic.launcher.FocusTriggers.onForegroundApp(this, pkg)
     }
+
+    private fun homeApp(): String? = runCatching {
+        packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+    }.getOrNull()
 
     override fun onInterrupt() = Unit
 
@@ -651,6 +657,14 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
          * questions and the volume slider go to Android's own pop-ups instead of vanishing.
          */
         val isShowing: Boolean get() = instance?.let { it.view != null && !it.sideways } ?: false
+
+        /** Opens the island's search without a pull (shake to search). */
+        fun openSearch() {
+            instance?.search?.takeIf { isShowing && !it.isOpen }?.run {
+                begin()
+                release(200f * instance!!.resources.displayMetrics.density, 0f, cancelled = true)
+            }
+        }
 
         /** Locks the phone (double-tap on the wallpaper). False if the island service is off. */
         fun lockScreen(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) ?: false

@@ -113,7 +113,7 @@ class ShakeDetector(private val context: Context) : SensorEventListener {
         when (s.shakeAction) {
             "flashlight" -> toggleTorch()
             "camera" -> start(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-            "search" -> start(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_SEARCH, true))
+            "search" -> if (com.kinetic.launcher.BuildConfig.PULSE_BAR) DynamicIslandService.openSearch() else start(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_SEARCH, true))
             "focus" -> FocusActivity.open(context)
             "app" -> context.packageManager.getLaunchIntentForPackage(s.shakeApp)?.let(::start)
         }

@@ -230,7 +230,8 @@ class DropMotionTest {
     fun pulseBarHasNoVault() {
         for (a in listOf(Assistant.Action.Vault, Assistant.Action.SecureVideo, Assistant.Action.SecureScreenshot)) assertFalse(SearchRules.inPulseBar(Parsed.Act(a)))
         assertFalse(SearchRules.inPulseBar(Parsed.Three(Commands3.Cmd.ListNotes, "")))
-        assertTrue(SearchRules.inPulseBar(Parsed.Act(Assistant.Action.Lock)))
+        for (a in listOf(Assistant.Action.Lock, Assistant.Action.Wallpaper, Assistant.Action.KineticSettings)) assertTrue(SearchRules.inPulseBar(Parsed.Act(a)))
+        for (t in listOf("flights", "boardingpass", "planes")) assertTrue(SearchRules.inPulseBar(Parsed.Three(Commands3.Cmd.Tool(t), "")))
         assertTrue(SearchRules.inPulseBar(Parsed.Three(Commands3.Cmd.Tool("level"), "")))
     }
 }

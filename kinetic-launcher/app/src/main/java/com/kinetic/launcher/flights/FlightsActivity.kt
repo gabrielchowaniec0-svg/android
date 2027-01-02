@@ -177,7 +177,7 @@ class FlightsActivity : ComponentActivity() {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Message()
                 if (all.isEmpty()) Text(
-                    "Add a boarding pass from a screenshot, PDF or wallet pass, or type in a flight. You can also share a pass to Kinetic from your airline's app.",
+                    "Add a boarding pass from a screenshot, PDF or wallet pass, or type in a flight. You can also share a pass to ${com.kinetic.launcher.APP_NAME} from your airline's app.",
                     color = FlightSubtle, fontSize = 16.sp, modifier = Modifier.padding(vertical = 12.dp),
                 )
                 next.forEach { Item(it) }

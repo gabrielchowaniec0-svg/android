@@ -176,7 +176,7 @@ object KineticCommands {
             val c = if (direct == null) findPhone(context, parsed.who) else null
             val number = direct ?: c?.second
             if (number == null) {
-                if (!hasContacts(context)) Ready("☏", "Call ${parsed.who}", "Allow contacts so Kinetic can find them", "Allow", Manifest.permission.READ_CONTACTS) { false }
+                if (!hasContacts(context)) Ready("☏", "Call ${parsed.who}", "Allow contacts so ${com.kinetic.launcher.APP_NAME} can find them", "Allow", Manifest.permission.READ_CONTACTS) { false }
                 else null
             } else {
                 val name = c?.first ?: number
@@ -213,7 +213,7 @@ object KineticCommands {
                         }
                     }
                 }
-                !hasContacts(context) -> Ready("✉", "Text ${parsed.who}", "Allow contacts so Kinetic can find them", "Allow", Manifest.permission.READ_CONTACTS) { false }
+                !hasContacts(context) -> Ready("✉", "Text ${parsed.who}", "Allow contacts so ${com.kinetic.launcher.APP_NAME} can find them", "Allow", Manifest.permission.READ_CONTACTS) { false }
                 else -> null
             }
         }

@@ -163,7 +163,7 @@ class FocusActivity : ComponentActivity() {
         if (!FocusModes.canSilence(this)) {
             Spacer(Modifier.height(12.dp))
             Text(
-                "Allow Kinetic to switch Do Not Disturb ›",
+                "Allow ${com.kinetic.launcher.APP_NAME} to switch Do Not Disturb ›",
                 color = Color(0xFF8FA6D8),
                 fontSize = 14.sp,
                 modifier = Modifier.clickable { FocusModes.openSilencePermission(this) }.padding(vertical = 6.dp),
