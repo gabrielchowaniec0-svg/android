@@ -743,8 +743,8 @@ private fun SettingsActivity.MoveRows(tick: Int) {
         startActivity(Intent(this, WallpaperStudioActivity::class.java))
     }
     LinkRow(
-        "3. Delete Kinetic",
-        if (moved && !copyingModel) "When the switches under Setup are on too" else "After step 1 has finished",
+        "Delete Kinetic (optional)",
+        if (moved && !copyingModel) "Or keep both: Kinetic leaves the island and its gestures to Pulse Bar" else "You can also keep both",
         on = false,
     ) {
         if (!moved || copyingModel) {

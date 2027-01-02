@@ -32,4 +32,12 @@ class MoveRulesTest {
         assertTrue(MoveRules.safeName("p123456.jpg"))
         for (bad in listOf("", "../x.jpg", "a/b.jpg", "flights.json", "..jpg/")) assertFalse(bad, MoveRules.safeName(bad))
     }
+
+    @Test
+    fun knowsWhichAppIsSwitchedOn() {
+        val list = "com.samsung.x/.Y:com.pulsebar.app/com.kinetic.launcher.island.DynamicIslandService"
+        assertTrue(com.kinetic.launcher.BothApps.isOn(list, MoveRules.PULSE_BAR))
+        assertFalse(com.kinetic.launcher.BothApps.isOn(list, MoveRules.KINETIC))
+        assertFalse(com.kinetic.launcher.BothApps.isOn(null, MoveRules.PULSE_BAR))
+    }
 }

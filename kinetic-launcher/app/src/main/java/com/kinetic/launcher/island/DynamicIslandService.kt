@@ -96,8 +96,7 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
         IslandWatch.on(this)
         com.kinetic.wallpaper.DiagLog.i("island", "connected")
         instance = this
-        shake = ShakeDetector(this).also { it.start() }
-        standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
+        yielding = com.kinetic.launcher.BothApps.leaveToPulseBar(this)
         // Pulse Bar has no Vault, so no secure screenshot gesture.
         secureShot = if (com.kinetic.launcher.BuildConfig.PULSE_BAR) null else SecureScreenshot(
             this, scope,
@@ -119,26 +118,67 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
             this,
             listOfNotNull(
                 shot?.let { VolumeCombos.Combo(VolumeCombos.SECURE_SHOT, { it.active() }, hideSliderFirst = true) { it.capture() } },
-                VolumeCombos.Combo(VolumeCombos.QUIET_PHOTO, { com.kinetic.launcher.KineticSettings.current.comboPhoto }, hideSliderFirst = false) {
+                // Kinetic takes its secure screenshot on these buttons; Pulse Bar only puts its slider away first.
+                if (com.kinetic.launcher.BuildConfig.PULSE_BAR) {
+                    VolumeCombos.Combo(VolumeCombos.SECURE_SHOT, { com.kinetic.launcher.BothApps.kineticListens(this) }, hideSliderFirst = true) {}
+                } else null,
+                VolumeCombos.Combo(VolumeCombos.QUIET_PHOTO, { !yielding && com.kinetic.launcher.KineticSettings.current.comboPhoto }, hideSliderFirst = false) {
                     QuickCapture.photo(this)
                 },
-                VolumeCombos.Combo(VolumeCombos.RECORD, { com.kinetic.launcher.KineticSettings.current.comboRecord }, hideSliderFirst = false) {
+                VolumeCombos.Combo(VolumeCombos.RECORD, { !yielding && com.kinetic.launcher.KineticSettings.current.comboRecord }, hideSliderFirst = false) {
                     QuickCapture.toggleRecording(this)
                 },
             ),
         )
-        flip = FlipGesture(this).also { it.start() }
         KineticSettings.init(this)
         com.kinetic.launcher.FocusModes.init(this)
         model = IslandModel(this, scope)
         model.start()
-        clipWatch = ClipboardWatch(this).also { it.start() }
         // When Notification access is switched on later, start showing music too.
         scope.launch { NotificationHub.connected.collect { if (it) model.listenForSessions() } }
         // The home screen also says when it comes to the front (more reliable than events).
         scope.launch { ForegroundHint.packageName.collect { if (it != null) model.setForeground(it) } }
         lifecycleRegistry.currentState = Lifecycle.State.RESUMED
+        if (!yielding) takeOver()
+        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR) runCatching {
+            contentResolver.registerContentObserver(
+                android.provider.Settings.Secure.getUriFor(android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, servicesChanged,
+            )
+        }
+    }
+
+    /** Pulse Bar's island is on, so this one (Kinetic's) leaves the island and its gestures to it. */
+    @Volatile
+    private var yielding = false
+
+    private val servicesChanged = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            val now = com.kinetic.launcher.BothApps.leaveToPulseBar(this@DynamicIslandService)
+            if (now == yielding) return
+            yielding = now
+            com.kinetic.wallpaper.DiagLog.i("island", if (now) "Pulse Bar is on: leaving the island to it" else "Pulse Bar is off: the island is back")
+            if (now) standBack() else takeOver()
+        }
+    }
+
+    private fun takeOver() {
+        shake = ShakeDetector(this).also { it.start() }
+        standBy = com.kinetic.launcher.standby.StandByWatcher(this).also { it.start() }
+        flip = FlipGesture(this).also { it.start() }
+        clipWatch = ClipboardWatch(this).also { it.start() }
         addIsland()
+    }
+
+    private fun standBack() {
+        shake?.stop()
+        standBy?.stop()
+        flip?.stop()
+        clipWatch?.stop()
+        shake = null
+        standBy = null
+        flip = null
+        clipWatch = null
+        removeIsland()
     }
 
     /**
@@ -177,12 +217,6 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     override fun onInterrupt() = Unit
 
-    /** Is Pulse Bar's island switched on in Accessibility? */
-    private fun pulseBarOn(): Boolean = runCatching {
-        android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            ?.split(':')?.any { it.startsWith("com.pulsebar.app/") } == true
-    }.getOrDefault(false)
-
     /**
      * Tapped away from the island: fold whatever is open (a live activity, the flashlight,
      * a notification, the glance or another card), unless you're typing a reply.
@@ -200,7 +234,12 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     /** Volume keys: watches for the secure screenshot gesture (Up, Up, Down, Down). */
     override fun onKeyEvent(event: KeyEvent): Boolean =
-        combos?.onKey(event)?.takeIf { it } ?: VolumeHud.onKey(this, event)
+        if (yielding) {
+            combos?.watch(event)
+            false
+        } else {
+            combos?.onKey(event)?.takeIf { it } ?: VolumeHud.onKey(this, event)
+        }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -232,11 +271,8 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        shake?.stop()
-        standBy?.stop()
-        flip?.stop()
-        clipWatch?.stop()
-        removeIsland()
+        runCatching { contentResolver.unregisterContentObserver(servicesChanged) }
+        standBack()
         if (::model.isInitialized) model.stop()
         scope.cancel()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
@@ -262,12 +298,6 @@ class DynamicIslandService : AccessibilityService(), LifecycleOwner, SavedStateR
 
     private fun addIsland() {
         if (view != null) return
-        // Kinetic steps aside when Pulse Bar (the island on its own) is switched on, so
-        // there's never two islands on screen.
-        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR && pulseBarOn()) {
-            com.kinetic.wallpaper.DiagLog.i("island", "Pulse Bar is on: Kinetic's island stays off")
-            return
-        }
         val wm = getSystemService(WindowManager::class.java)
         windowManager = wm
         measureHole()

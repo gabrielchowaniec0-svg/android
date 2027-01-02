@@ -34,9 +34,8 @@ repository as Kinetic and is built from the same code, as a separate app
    Android doesn't let an app pass its permissions on, so Pulse Bar asks for
    location, calendar, contacts and so on when it needs them.
 5. **2. Set the wallpaper**, and add the Flights widget again if you use it.
-6. If you use the Vault: open it and **Move to gallery** everything you want to
-   keep. Deleting Kinetic deletes the Vault for good.
-7. **3. Delete Kinetic.** The phone goes back to its own home screen.
+6. Keep Kinetic, or delete it. Before deleting, open the Vault and **Move to
+   gallery** everything you want to keep: deleting Kinetic deletes the Vault for good.
 
 Copying can be repeated. It only reads from Kinetic, and only works between apps
 signed with the same key.
@@ -47,7 +46,13 @@ signed with the same key.
 - Each release has `PulseBar-….apk` and, for now, `Kinetic-….apk`.
 - From Android Studio: Build ▸ Select Build Variant ▸ `pulsebarRelease`.
 
-## If both are installed
-When Pulse Bar's island is on, Kinetic's stays off, so there are never two.
-Switch Kinetic's island off and on once (or restart the phone) after turning
-Pulse Bar on.
+## Keeping both
+- Both apps get every update. Kinetic stays for its home screen, S Pen writing and
+  the Vault.
+- While Pulse Bar is on in Accessibility, it has the island, volume buttons, shake,
+  face down, StandBy and automatic Focus. Kinetic leaves those to it by itself, and
+  takes them back when Pulse Bar is switched off.
+- Kinetic's secure screenshot (Volume Up, Up, Down, Down) keeps working, as long as
+  Kinetic is on in Accessibility too.
+- Each app has its own settings and its own saved flights. "Bring everything over"
+  copies Kinetic's again; it doesn't keep them in step.
