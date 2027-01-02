@@ -122,6 +122,8 @@ object FocusModes {
 
     /** Switched on by a trigger: remembers which, so leaving that trigger switches it off again. */
     fun turnOnAuto(context: Context, id: String, source: String) {
+        // With both apps switching Do Not Disturb, the second would "restore" the first one's silence.
+        if (BothApps.leaveToPulseBar(context)) return
         turnOn(context, id)
         autoSource = source
         prefs?.edit()?.putString("focus_auto", source)?.apply()

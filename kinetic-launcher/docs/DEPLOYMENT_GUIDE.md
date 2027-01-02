@@ -992,11 +992,15 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - `move/`: Kinetic offers its settings, flights and AI model to Pulse Bar
   (`MoveProvider`, only in Kinetic, only for the same signing key, read only, never
   the Vault). Pulse Bar copies them (`MoveIn`).
-- Releases are now called "Pulse Bar build N" (tag `pulsebar-N`) and still carry both
-  files. To retire Kinetic later, take it out of `release.yml`.
+- Releases are now called "Pulse Bar build N" (tag `pulsebar-N`) and always carry both
+  files, since Kinetic is staying.
 - The build check fails if Pulse Bar ever contains the Vault.
 
 ### Island icons and their motion
 - `island/IslandGlyphData.kt` has the outlines, `GlyphMotion.kt` the timing (plain
   maths, tested) and `IslandGlyphs.kt` draws them: handset, padlock, bell, speaker,
   headphones, play and skip.
+
+### Kinetic and Pulse Bar side by side
+- `BothApps.kt`: when Pulse Bar is on, Kinetic's service only watches for the secure
+  screenshot buttons. It follows Android's list of switched-on services, live.

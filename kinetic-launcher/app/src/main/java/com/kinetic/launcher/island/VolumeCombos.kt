@@ -41,6 +41,28 @@ class VolumeCombos(
     private var lastPress = 0L
     private val showPanel = Runnable { adjust(AudioManager.ADJUST_SAME, showUi = true) }
 
+    /**
+     * Only watches for a combo (Pulse Bar has the volume buttons, so the keys are left alone).
+     * Pulse Bar sees the same presses and puts its slider away.
+     */
+    fun watch(event: KeyEvent) {
+        val code = event.keyCode
+        if ((code != U && code != D) || event.action != KeyEvent.ACTION_DOWN) return
+        val live = combos.filter { it.enabled() }
+        if (event.repeatCount > 0 || event.eventTime - lastPress > GAP_MS) seq.clear()
+        lastPress = event.eventTime
+        if (event.repeatCount > 0 || live.isEmpty()) return
+        seq.add(code)
+        if (live.none { prefixOf(seq, it.keys) }) {
+            seq.clear()
+            if (live.any { it.keys.first() == code }) seq.add(code)
+        }
+        live.firstOrNull { it.keys == seq }?.let { done ->
+            seq.clear()
+            handler.postDelayed({ done.run() }, 450)
+        }
+    }
+
     /** Returns true if handled (the system should ignore the key). */
     fun onKey(event: KeyEvent): Boolean {
         val code = event.keyCode
