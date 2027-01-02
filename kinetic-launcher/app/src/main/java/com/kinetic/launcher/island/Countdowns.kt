@@ -200,6 +200,12 @@ object Countdowns {
         _all.value
     }
 
+    /** The saved countdowns were replaced (moving in from Kinetic): read them again. */
+    fun reload(c: Context) {
+        synchronized(this) { loaded = false }
+        load(c)
+    }
+
     private fun save(c: Context, list: List<Pinned>) = synchronized(this) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("id", it.id).put("label", it.label).put("at", it.at).put("party", it.celebrated)) }

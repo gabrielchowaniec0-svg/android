@@ -171,7 +171,7 @@ object Commands3 {
         fun r(p: String) = Regex(p).matchEntire(q)
         val ctx = com.kinetic.launcher.KineticApp.context
 
-        if (!com.kinetic.launcher.BuildConfig.PULSE_BAR) when (q) {
+        when (q) {
             "boarding pass", "my boarding pass", "show boarding pass", "show my boarding pass", "boarding passes", "my boarding passes" -> return Cmd.Tool("boardingpass")
             "flights", "my flights", "saved flights", "add flight", "add a flight", "add boarding pass", "add a boarding pass" -> return Cmd.Tool("flights")
         }
@@ -367,7 +367,7 @@ object Commands3 {
             if (hit == null) {
                 answer("📌", if (cmd.what == "park") "No parking spot saved" else "Nothing saved about that", "Write \u201Cwhat do you remember\u201D to see everything", "Nothing to forget")
             } else {
-                Ready("📌", "Forget: ${hit.text}", "Removes it from what Kinetic remembers", "Forget", done = "Forgotten") { ctx ->
+                Ready("📌", "Forget: ${hit.text}", "Removes it from what ${com.kinetic.launcher.APP_NAME} remembers", "Forget", done = "Forgotten") { ctx ->
                     Memory.removeItem(ctx, hit.at)
                     true
                 }
@@ -501,7 +501,7 @@ object Commands3 {
             if (cmd.due != null && android.os.Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
-                IslandBus.ask("📚", "Let Kinetic remind you about homework?", "Allow", secondary = "Not now") {
+                IslandBus.ask("📚", "Let ${com.kinetic.launcher.APP_NAME} remind you about homework?", "Allow", secondary = "Not now") {
                     PermissionActivity.start(ctx, Manifest.permission.POST_NOTIFICATIONS, "")
                 }
             }

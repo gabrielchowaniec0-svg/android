@@ -2,6 +2,9 @@ package com.kinetic.launcher
 
 import android.content.Context
 
+/** What this app is called on screen: the same code makes both. */
+val APP_NAME = if (BuildConfig.PULSE_BAR) "Pulse Bar" else "Kinetic"
+
 /** Holds the application context for small helpers that need it (set by MainActivity / services). */
 object KineticApp {
     @Volatile

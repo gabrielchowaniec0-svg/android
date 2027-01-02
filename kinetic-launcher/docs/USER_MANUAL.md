@@ -141,9 +141,9 @@ you're in the app playing it.
 
 ## 3. The Dynamic Island
 
-The island is also its own app, **Pulse Bar**, for using it without Kinetic's
-home screen (see PULSE_BAR.md). Pulse Bar has everything in this chapter except
-the Vault parts.
+The island is also its own app, **Pulse Bar**, together with the wallpapers and
+flights, for any home screen. Settings ▸ Pulse Bar ▸ **Move to Pulse Bar**
+installs it and brings everything over. See [PULSE_BAR.md](PULSE_BAR.md).
 
 A black, iPhone-style pill around the front camera, above every app.
 

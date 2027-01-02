@@ -34,7 +34,7 @@ object IslandWatch {
         val title = "The Dynamic Island was switched off"
         val text = "Android turned it off (often after an update), so the island, status bar and volume slider are gone. Tap to switch it back on."
         if (!nm.areNotificationsEnabled()) {
-            Toast.makeText(c.applicationContext, "$title. Switch it back on in Kinetic settings ▸ Setup", Toast.LENGTH_LONG).show()
+            Toast.makeText(c.applicationContext, "$title. Switch it back on in ${com.kinetic.launcher.APP_NAME} settings ▸ Setup", Toast.LENGTH_LONG).show()
             return
         }
         runCatching {

@@ -25,7 +25,7 @@ object ProblemReport {
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_STREAM, uri)
-                    .putExtra(Intent.EXTRA_SUBJECT, "Kinetic problem report")
+                    .putExtra(Intent.EXTRA_SUBJECT, "${com.kinetic.launcher.APP_NAME} problem report")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 runCatching {
                     app.startActivity(Intent.createChooser(send, "Send the problem report").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

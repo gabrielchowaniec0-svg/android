@@ -96,6 +96,12 @@ object FocusModes {
         WallpaperSignals.focusDim = _active.value?.wallpaperDim ?: 0f
     }
 
+    /** The saved Focuses were replaced (moving in from Kinetic): read them again. */
+    fun reload(context: Context) {
+        prefs = null
+        init(context)
+    }
+
     /** The Focus used most recently (what the quick-settings tile turns on). */
     fun last(context: Context): Mode {
         init(context)

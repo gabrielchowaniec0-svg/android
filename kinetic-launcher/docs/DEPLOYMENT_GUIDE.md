@@ -985,3 +985,13 @@ Then the share sheet opens so you can send it (e.g. save it and attach it in a c
 - Services used: Open-Meteo, Wikipedia, Wikidata, news feeds from BBC, NPR, NASA,
   Space.com, Notes from Poland, Simple Flying, AVweb, The Verge and CBS Sports,
   and GDELT when no feed has the topic.
+
+### Pulse Bar stands on its own
+- Pulse Bar now has the wallpapers, flights, StandBy and the plane spotter.
+  `PulseCore.kt` does the background work Kinetic's home screen does.
+- `move/`: Kinetic offers its settings, flights and AI model to Pulse Bar
+  (`MoveProvider`, only in Kinetic, only for the same signing key, read only, never
+  the Vault). Pulse Bar copies them (`MoveIn`).
+- Releases are now called "Pulse Bar build N" (tag `pulsebar-N`) and still carry both
+  files. To retire Kinetic later, take it out of `release.yml`.
+- The build check fails if Pulse Bar ever contains the Vault.

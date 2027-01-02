@@ -10,5 +10,7 @@ class KineticApplication : Application() {
         KineticApp.init(this)
         DiagLog.init(this)
         DiagLog.i("app", "started")
+        // Not in the helper processes (the AI model, the plane spotter).
+        if (BuildConfig.PULSE_BAR && getProcessName() == packageName) PulseCore.start(this)
     }
 }

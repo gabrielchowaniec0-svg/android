@@ -117,7 +117,6 @@ object FlightDay {
         val cal = if (canReadCalendar(app)) find(app, now - 20 * 3600_000L, now + 7 * 3600_000L) { id, dep, arr ->
             id !in hidden && FlightDayRules.phase(now, dep, arr) != FlightDayRules.Phase.None
         } else null
-        if (com.kinetic.launcher.BuildConfig.PULSE_BAR) return cal
         val saved = FlightRules.upcoming(FlightStore.load(app), now).filter { it.id !in hidden && it.number.isNotEmpty() }
         if (cal != null) {
             val s = saved.firstOrNull { it.shown == cal.flight.shown && nearDay(it, cal.dep) } ?: return cal

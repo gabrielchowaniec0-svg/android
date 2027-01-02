@@ -1,38 +1,53 @@
 # Pulse Bar
 
-Pulse Bar is Kinetic's island as its own app. It works with any home screen,
-including Samsung's One UI Home. It's built from the same code as Kinetic, so
-every island fix and feature reaches both apps.
+Pulse Bar is the main app: the island, the wallpapers and your flights, on top of
+any home screen, including Samsung's One UI Home. It lives in the same GitHub
+repository as Kinetic and is built from the same code, as a separate app
+(`com.pulsebar.app`) with its own settings and updates.
 
 ## What's in it
 - Everything in the island: music, calls, timers, directions, deliveries,
-  scores, the flashlight, glance, quick swipes, flight day, rain in minutes,
-  countdowns, one-time codes, the smart clipboard, the drop shelf, Island
-  Studio and the mini game.
-- Search from the island, with AI answers (its own 2.6 GB model download; without the Vault, home screen and wallpaper commands).
-- Kinetic's status bar, home bar and volume slider.
-- Focus (the island shows which one is on).
+  scores, the flashlight, glance (now with weather), quick swipes, flight day,
+  rain in minutes, countdowns, one-time codes, the smart clipboard, the drop
+  shelf, Island Studio and the mini game.
+- Search from the island, with AI answers.
+- The living wallpapers and Wallpaper Studio: every style, the reactions (music
+  glow, unlock, charging, notifications), the weather and the night sky.
+- Flights and boarding passes, with the home and lock screen widget and the
+  Quick Settings tile. Plane spotter.
+- StandBy, Focus, command chains and shortcuts.
+- The status bar, home bar and volume slider.
 
-## What's not in it
-- Kinetic's home screen, app list, widgets and S Pen writing.
-- The Vault, secure screenshot and secure video.
-- The living wallpaper and StandBy.
-- Weather in the glance comes from Kinetic's wallpaper, so Pulse Bar's glance
-  has no weather yet.
+## What's only in Kinetic
+- The home screen, app list, and writing on the home screen with the S Pen.
+- The Vault, secure screenshot and secure video. Pulse Bar never has these.
 
-## Installing
-- Every update on GitHub now carries two files: `Kinetic-….apk` and
-  `PulseBar-….apk`. Each app's Updates screen picks its own.
-- From Android Studio: Build ▸ Select Build Variant ▸ `pulsebarRelease`
-  (or `kineticRelease` for the launcher).
-- Pulse Bar is a separate app (`com.pulsebar.app`) with its own settings, so
-  both can be installed at once.
+## Moving from Kinetic
+1. Update Kinetic to the newest build (Kinetic settings ▸ Updates).
+2. Kinetic settings ▸ Pulse Bar ▸ **Move to Pulse Bar** installs it. Tap it
+   again to open it.
+3. In Pulse Bar: **Move from Kinetic ▸ 1. Bring everything over**. This copies
+   settings, the wallpaper's look, Focus, countdowns, flights, boarding passes
+   and the AI model (about 3.2 GB of free space while it copies).
+4. **Setup:** allow Notification access and turn on **Pulse Bar** in
+   Accessibility ("Allow restricted settings" first if it's greyed out).
+   Android doesn't let an app pass its permissions on, so Pulse Bar asks for
+   location, calendar, contacts and so on when it needs them.
+5. **2. Set the wallpaper**, and add the Flights widget again if you use it.
+6. If you use the Vault: open it and **Move to gallery** everything you want to
+   keep. Deleting Kinetic deletes the Vault for good.
+7. **3. Delete Kinetic.** The phone goes back to its own home screen.
 
-## Turning it on
-1. Open Pulse Bar. It opens on its settings.
-2. Setup ▸ Notification access, and Setup ▸ Dynamic Island (turn on
-   **Pulse Bar** in Accessibility; "Allow restricted settings" first if it's
-   greyed out).
-3. When Pulse Bar's island is on, Kinetic's own island stays off, so there are
-   never two. Switch Kinetic's island off and on once (or restart the phone)
-   after turning Pulse Bar on.
+Copying can be repeated. It only reads from Kinetic, and only works between apps
+signed with the same key.
+
+## Updates
+- Pulse Bar checks GitHub every few hours, and the island says when a new build
+  is ready. Or: Updates ▸ Check now.
+- Each release has `PulseBar-….apk` and, for now, `Kinetic-….apk`.
+- From Android Studio: Build ▸ Select Build Variant ▸ `pulsebarRelease`.
+
+## If both are installed
+When Pulse Bar's island is on, Kinetic's stays off, so there are never two.
+Switch Kinetic's island off and on once (or restart the phone) after turning
+Pulse Bar on.

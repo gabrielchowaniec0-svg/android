@@ -550,7 +550,7 @@ private fun IslandPreview(s: KineticSettings.Values, modifier: Modifier) {
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("Midnight Flight", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Text("Kinetic Radio", color = Subtle, fontSize = 13.sp, maxLines = 1)
+                                    Text("${com.kinetic.launcher.APP_NAME} Radio", color = Subtle, fontSize = 13.sp, maxLines = 1)
                                 }
                                 Bars(album, Modifier.size(22.dp, 16.dp))
                             }
